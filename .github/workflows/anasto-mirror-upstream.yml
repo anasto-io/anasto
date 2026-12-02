@@ -1,0 +1,29 @@
+name: mirror-upstream
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-upstream
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Point upstream at trinodb/trino master
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(git ls-remote https://github.com/trinodb/trino.git refs/heads/master | cut -f1)
+          test -n "$sha"
+          echo "trinodb/trino master = $sha"
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/upstream" -f sha="$sha" -F force=false \
+            || gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/heads/upstream" -f sha="$sha"
+          gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/upstream" --jq '"upstream = " + .object.sha'
