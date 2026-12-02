@@ -16,7 +16,7 @@ jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
-      - name: Point upstream at trinodb/trino master
+      - name: Point vendor/trino at trinodb/trino master
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -24,6 +24,6 @@ jobs:
           sha=$(git ls-remote https://github.com/trinodb/trino.git refs/heads/master | cut -f1)
           test -n "$sha"
           echo "trinodb/trino master = $sha"
-          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/upstream" -f sha="$sha" -F force=false \
-            || gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/heads/upstream" -f sha="$sha"
-          gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/upstream" --jq '"upstream = " + .object.sha'
+          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads%2Fvendor%2Ftrino" -f sha="$sha" -F force=false \
+            || gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/heads/vendor/trino" -f sha="$sha"
+          gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads%2Fvendor%2Ftrino" --jq '"vendor/trino = " + .object.sha'
