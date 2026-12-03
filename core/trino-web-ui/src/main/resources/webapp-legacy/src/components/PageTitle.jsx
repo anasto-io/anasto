@@ -114,7 +114,7 @@ export class PageTitle extends React.Component<Props, State> {
                                     <tr>
                                         <td>
                                             <a href="/ui/">
-                                                <img src="assets/logo.png" />
+                                                <img src="assets/logo.png" alt="Anasto" />
                                             </a>
                                         </td>
                                         <td>

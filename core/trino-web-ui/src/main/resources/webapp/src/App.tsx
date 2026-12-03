@@ -31,7 +31,7 @@ import { SnackbarProvider } from './components/SnackbarProvider'
 import { routers } from './router.tsx'
 import { useConfigStore, Theme as ThemeStore } from './store'
 import { darkTheme, lightTheme } from './theme'
-import trinoLogo from './assets/trino.svg'
+import anastoLogo from './assets/anasto-wordmark.svg'
 import { QueryDetails } from './components/QueryDetails'
 import { WorkerStatus } from './components/WorkerStatus'
 import { loader } from '@monaco-editor/react'
@@ -93,7 +93,7 @@ const NotFound = () => {
         <Container maxWidth="md">
             <Grid container spacing={2}>
                 <Grid size={12} spacing={{ md: 2 }}>
-                    <Box component="img" sx={{ height: 140 }} alt="logo" src={trinoLogo} />
+                    <Box component="img" sx={{ height: 80 }} alt="Anasto" src={anastoLogo} />
                 </Grid>
                 <Grid size={12} spacing={{ md: 10 }}>
                     <Typography variant="h3">404</Typography>

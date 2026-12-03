@@ -38,7 +38,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord'
 import LogoutIcon from '@mui/icons-material/Logout'
 import { Texts } from '../constant'
-import trinoLogo from '../assets/trino.svg'
+import anastoLogo from '../assets/anasto-wordmark.svg'
 import { RouterItem, routers, routersMapper } from '../router.tsx'
 import { Theme as ThemeStore, useConfigStore } from '../store'
 import { useAuth } from './AuthContext'
@@ -226,24 +226,15 @@ export const RootLayout = (props: { children: React.ReactNode }) => {
         <Box sx={{ display: 'flex' }}>
             <AppBar position="fixed" sx={{ zIndex: (theme) => theme.zIndex.drawer + 1 }}>
                 <Toolbar>
-                    <Box component="img" sx={{ height: 50 }} alt="logo" src={trinoLogo} />
-                    <Typography
-                        variant="h6"
-                        noWrap
+                    <Box
                         component="a"
                         href="/"
-                        sx={{
-                            mx: 2,
-                            display: 'flex',
-                            flexGrow: 1,
-                            fontFamily: 'roboto',
-                            fontWeight: 400,
-                            color: 'inherit',
-                            textDecoration: 'none',
-                        }}
+                        aria-label="Anasto home"
+                        sx={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}
                     >
-                        Trino
-                    </Typography>
+                        <Box component="img" sx={{ height: 40 }} alt="Anasto" src={anastoLogo} />
+                    </Box>
+                    <Box sx={{ flexGrow: 1 }} />
                     <Stack
                         direction="row"
                         sx={{
