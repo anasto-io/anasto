@@ -24,24 +24,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: anasto/docs/requirements.txt
-      - uses: actions/configure-pages@v5
       - name: Install documentation dependencies
         run: python -m pip install -r anasto/docs/requirements.txt
       - name: Build HTML
         env:
-          ANASTO_DOCS_BASE_URL: https://anasto.io/
+          ANASTO_DOCS_BASE_URL: ${{ vars.ANASTO_DOCS_BASE_URL || 'https://anasto-io.github.io/anasto/' }}
         run: sphinx-build -W --keep-going -b html anasto/docs _site
       - uses: actions/upload-pages-artifact@v3
+        if: github.repository == 'anasto-io/anasto' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: _site
 
   deploy:
-    if: github.event_name != 'pull_request' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main')
+    if: github.repository == 'anasto-io/anasto' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
