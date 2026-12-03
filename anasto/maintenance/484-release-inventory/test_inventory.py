@@ -2,6 +2,8 @@ import importlib.util
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -27,6 +29,41 @@ def add_test_sources(workspace, modules):
 
 
 class InventoryValidationTest(unittest.TestCase):
+    def test_maven_environment_preserves_utf8_locale_without_inheriting_secrets(self):
+        parent = {
+            "LANG": "en_US.UTF-8",
+            "LC_ALL": "C.UTF-8",
+            "LC_CTYPE": "C.UTF-8",
+            "LC_TIME": "fr_FR.UTF-8",
+            "TZ": "UTC",
+            "AWS_SECRET_ACCESS_KEY": "must-not-inherit",
+        }
+        env, selected_locale = runner.maven_environment(
+            "/jdk", Path("/workspace"), ["core/trino-main"], parent,
+        )
+        self.assertEqual(selected_locale, "C.UTF-8")
+        self.assertEqual(env["LC_ALL"], "C.UTF-8")
+        self.assertEqual(env["LC_CTYPE"], "C.UTF-8")
+        self.assertEqual(env["LC_TIME"], "fr_FR.UTF-8")
+        self.assertEqual(env["TZ"], "UTC")
+        self.assertNotIn("AWS_SECRET_ACCESS_KEY", env)
+
+        path = "parquet‑partition"
+        result = subprocess.run(
+            [sys.executable, "-c", "import os,sys; print(os.fsencode(sys.argv[1]).hex())", path],
+            env=env, check=True, capture_output=True, text=True,
+        )
+        self.assertEqual(result.stdout.strip(), path.encode("utf-8").hex())
+
+    def test_maven_environment_uses_utf8_fallback_and_reports_only_locale(self):
+        env, selected_locale = runner.maven_environment(
+            "/jdk", Path("/workspace"), [], {"PATH": "/untrusted", "TOKEN": "hidden"},
+        )
+        self.assertEqual(env["LANG"], "C.UTF-8")
+        self.assertEqual(selected_locale, "C.UTF-8")
+        self.assertEqual(env["PATH"], f"/jdk/bin:{runner.os.defpath}")
+        self.assertNotIn("TOKEN", env)
+
     def test_rejects_duplicate_ids(self):
         manifest = {"entries": [
             {"id": "same", "kind": "job", "classification": "support", "status": "active"},
@@ -122,6 +159,7 @@ class InventoryValidationTest(unittest.TestCase):
             )
             self.assertEqual(result, 1)
             self.assertEqual(status["status"], "fail")
+            self.assertEqual(status["locale"], "C.UTF-8")
             self.assertTrue(status["phases"]["normal"]["report_errors"])
 
     def test_phase_reports_preserve_skips_and_verify_hdfs_separately(self):
