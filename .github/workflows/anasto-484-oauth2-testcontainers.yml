@@ -13,16 +13,13 @@ name: anasto-484-oauth2-testcontainers
 # This is not the inherited Trino test gate. It does not publish images, tag,
 # use secrets, or request write permissions.
 #
-# workflow_dispatch is available from main after merge. The push trigger is
-# scoped to this one bootstrap branch so the first hosted run can happen
-# without dispatching from main. Remove that branch trigger after the run if
-# the branch is no longer needed.
+# This is intentionally manual-only: dispatch it from main after merge. The
+# first hosted run used a temporary push trigger scoped to the one-off
+# ci/484-oauth2-testcontainers branch; that trigger has been removed so no
+# persistent push automation remains.
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - ci/484-oauth2-testcontainers
 
 permissions:
   contents: read
