@@ -1,8 +1,8 @@
 Anasto
 ======
 
-.. image:: _static/images/jumbo.png
-   :alt: Jumbo, Anasto's orangutan mascot, with cyan circuit motifs
+.. image:: _static/images/jumbo-diving-suit.jpeg
+   :alt: Jumbo, Anasto's orangutan mascot, wearing a diving suit
    :class: anasto-home-mascot
 
 Anasto is a Trino-based SQL query engine project. The ``484-0.1.0`` release
