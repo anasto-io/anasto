@@ -369,12 +369,19 @@ def verify_evidence(pilot_cell, evidence_root, inventory=None, job_result="succe
     missing, failed, passed = [], [], []
     skips_by_cell = {}
     for cell_id in expected:
-        result_file = root / f"484-maven-{cell_id}" / "status.json"
-        if not result_file.is_file():
-            result_file = root / cell_id / "status.json"
-        if not result_file.is_file():
+        # download-artifact extracts one matching artifact directly into path.
+        # With multiple matches, it keeps each artifact in its artifact-name
+        # subdirectory (unless merge-multiple is enabled).
+        candidates = (
+            root / f"484-maven-{cell_id}" / "status.json",
+            root / cell_id / "status.json",
+            root / "status.json",
+        )
+        existing = [candidate for candidate in candidates if candidate.is_file()]
+        if len(existing) != 1:
             missing.append(cell_id)
             continue
+        result_file = existing[0]
         try:
             result = json.loads(result_file.read_text())
         except (json.JSONDecodeError, OSError, UnicodeError):
