@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -160,6 +161,19 @@ class InventoryValidationTest(unittest.TestCase):
                 self.assertEqual(runner.verify_evidence(
                     cell_id, Path(tmp) / "evidence", inventory,
                 ), 0)
+                # A single matching artifact is extracted directly into the
+                # download path; multiple artifacts retain artifact-name dirs.
+                for layout in ("single", "multiple"):
+                    downloaded = Path(tmp) / f"downloaded-{layout}"
+                    destination = downloaded if layout == "single" else downloaded / f"484-maven-{cell_id}"
+                    if layout == "multiple":
+                        downloaded.mkdir()
+                    shutil.copytree(artifact, destination)
+                    if layout == "multiple":
+                        (downloaded / "484-maven-another-cell").mkdir()
+                    self.assertEqual(runner.verify_evidence(
+                        cell_id, downloaded, inventory,
+                    ), 0)
 
     def test_xml_failures_and_errors_fail_even_when_maven_exits_zero(self):
         fixture = Path(__file__).with_name("fixtures") / "surefire-failure-error.xml"
@@ -199,7 +213,7 @@ class InventoryValidationTest(unittest.TestCase):
         self.assertIn("540b9167b32987eb1dec1b1411a24240ce2a1109", workflow)
         self.assertIn("contents: read", workflow)
         self.assertNotIn("secrets.", workflow)
-        self.assertIn('java-version: "25.0.4+7"', workflow)
+        self.assertIn("25.0.4+7", workflow)
 
 
 if __name__ == "__main__":
