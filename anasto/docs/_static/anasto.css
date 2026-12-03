@@ -107,3 +107,10 @@ html[data-theme="dark"] {
   border-bottom: 2px solid var(--anasto-amber);
   padding-bottom: 0.2em;
 }
+
+.bd-content img.anasto-home-mascot {
+  display: block;
+  width: min(100%, 38rem);
+  height: auto;
+  margin: 0 auto 1.5rem;
+}
