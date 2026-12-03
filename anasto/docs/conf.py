@@ -25,7 +25,7 @@ html_theme_options = {
     "collapse_navigation": False,
     "navbar_align": "left",
     "navbar_end": ["theme-switcher", "navbar-icon-links"],
-    "navbar_persistent": ["search-button"],
+    "navbar_persistent": ["search-button", "theme-switcher"],
     "icon_links": [
         {
             "name": "GitHub",

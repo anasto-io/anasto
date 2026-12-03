@@ -4,6 +4,13 @@
  */
 
 :root {
+  --anasto-navy: #131b2e;
+  --anasto-cyan: #15d4e8;
+  --anasto-amber: #e8832a;
+}
+
+html[data-theme="light"],
+html[data-theme="auto"] {
   --pst-color-primary: #131b2e;
   --pst-color-secondary: #131b2e;
   --pst-color-accent: #087f8c;
@@ -15,9 +22,6 @@
   --pst-color-surface: #f4f6fa;
   --pst-color-text-base: #20283a;
   --pst-color-text-muted: #4d5668;
-  --anasto-navy: #131b2e;
-  --anasto-cyan: #15d4e8;
-  --anasto-amber: #e8832a;
 }
 
 html[data-theme="dark"] {
@@ -35,19 +39,50 @@ html[data-theme="dark"] {
 }
 
 .bd-header {
-  background-color: var(--anasto-navy);
+  /* The theme marks this declaration !important, so override it explicitly. */
+  background-color: var(--anasto-navy) !important;
   border-bottom: 3px solid var(--anasto-cyan);
 }
 
-.bd-header .navbar-nav .nav-link,
+/* In automatic mode, match the system preference without allowing the theme's
+   mode palette to replace the accessible Anasto color tokens. */
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --pst-color-primary: #15d4e8;
+    --pst-color-secondary: #15d4e8;
+    --pst-color-accent: #15d4e8;
+    --pst-color-link: #15d4e8;
+    --pst-color-link-hover: #8beef6;
+    --pst-color-inline-code: #8beef6;
+    --pst-color-background: #131b2e;
+    --pst-color-on-background: #131b2e;
+    --pst-color-surface: #1b263c;
+    --pst-color-text-base: #f2f5fb;
+    --pst-color-text-muted: #c1c9d8;
+  }
+}
+
+/* The theme's header controls use its text-muted token, which is too dark
+   for a navy header in light mode. Give every responsive header control and
+   the brand the same deliberately high-contrast foreground. */
 .bd-header .navbar-brand,
-.bd-header .navbar-icon-links a {
-  color: #ffffff;
+.bd-header .navbar-brand p,
+.bd-header .navbar-nav .nav-link,
+.bd-header .navbar-icon-links a,
+.bd-header .pst-navbar-icon,
+.bd-header button.sidebar-toggle,
+.bd-header .search-button,
+.bd-header .theme-switch-button {
+  color: #ffffff !important;
 }
 
 .bd-header .navbar-nav .nav-link:hover,
-.bd-header .navbar-icon-links a:hover {
-  color: var(--anasto-cyan);
+.bd-header .navbar-icon-links a:hover,
+.bd-header .pst-navbar-icon:hover,
+.bd-header button.sidebar-toggle:hover,
+.bd-header .search-button:hover,
+.bd-header .theme-switch-button:hover {
+  color: var(--anasto-cyan) !important;
 }
 
 .bd-sidebar-primary .nav-link.active,
@@ -62,14 +97,13 @@ html[data-theme="dark"] {
   outline-offset: 3px;
 }
 
+.bd-header button:focus-visible {
+  outline: 2px solid var(--anasto-amber);
+  outline-offset: 2px;
+}
+
 .bd-content h1,
 .bd-content h2 {
   border-bottom: 2px solid var(--anasto-amber);
   padding-bottom: 0.2em;
-}
-
-html[data-theme="dark"] .bd-header .navbar-nav .nav-link,
-html[data-theme="dark"] .bd-header .navbar-brand,
-html[data-theme="dark"] .bd-header .navbar-icon-links a {
-  color: #ffffff;
 }
