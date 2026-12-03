@@ -49,8 +49,27 @@ name; there are 43 credential-free nightly Maven cells and 10 credential-gated
 cells. The runner follows upstream `clean install`/`test` commands and Maven
 settings without GIB, preserves the 30/45/60-minute cell timeout, and runs the
 upstream HDFS isolated-JVM test command for the HDFS cell. Each cell retains its
-Maven logs, status and Surefire XML; it fails if no non-empty executed-test
-report is produced. The final evidence check fails for missing/failed cells.
+Maven logs, phase status and phase-specific Surefire XML. It clears old reports
+before each test phase, requires fresh executed reports for each selected
+module, checks XML failures/errors even if Maven exits zero, verifies the
+normal and HDFS isolated phases independently, and reconciles parsed per-suite,
+per-module and per-phase totals. Skips are recorded separately and are not
+counted as passes. A source audit of the 51 unique credential-free Maven module
+paths at the candidate SHA found Java/Kotlin/Scala test sources in every module,
+so per-module report requirements are appropriate.
+
+For material upstream setup, cells containing `plugin/trino-singlestore`,
+`plugin/trino-exasol`, `plugin/trino-oracle`, `plugin/trino-iceberg`, or
+`plugin/trino-lakehouse` run the tag-484 disk cleanup script, matching the
+upstream `cleanup-node` selection. Each cell also configures the tag-484 Docker
+Hub mirror as the upstream setup action does. These commands affect only the
+ephemeral hosted runner when the manual workflow is eventually dispatched.
+
+**Dispatch prerequisite:** the fixed candidate SHA has been verified in the
+local Git object database, but no remote branch currently contains it. The
+candidate checkout in the workflow cannot succeed until that commit is
+deliberately made remotely reachable. This workflow has not been dispatched.
+
 Cloud profiles, non-Maven entries, profiles outside the nightly matrix and
 pilot-unselected cells are stated as excluded/not-run, not passes. This remains
 a Maven candidate slice, not the full hosted release gate.

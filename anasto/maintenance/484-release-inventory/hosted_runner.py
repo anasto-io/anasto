@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -19,6 +20,14 @@ FAST_INSTALL = [
 TEST_ARGS = [
     "-B", "-Dmaven.source.skip=true", "-Dair.check.skip-all", "--fail-at-end",
 ]
+CLEANUP_MODULES = {
+    "plugin/trino-singlestore",
+    "plugin/trino-exasol",
+    "plugin/trino-oracle",
+    "plugin/trino-iceberg",
+    "plugin/trino-lakehouse",
+}
+COUNTERS = ("tests", "skipped", "failures", "errors")
 
 
 def load_inventory(path=INVENTORY):
@@ -78,6 +87,10 @@ def make_plan(pilot_cell="all", inventory=None):
         "source_sha": SOURCE_SHA,
         "planned_ids": [cell["id"] for cell in selected],
         "cells": selected,
+        "cleanup_cells": sorted(
+            cell["id"] for cell in selected
+            if CLEANUP_MODULES.intersection(cell["modules"])
+        ),
         "excluded": exclusions + pilot_exclusions,
     }
 
@@ -87,7 +100,9 @@ def maven_commands(cell, workspace):
     profile = cell.get("profile", "")
     if not isinstance(modules, list) or not modules or any(
         not isinstance(module, str) or not module or module.startswith("/")
-        or ".." in Path(module).parts for module in modules
+        or ".." in Path(module).parts
+        or re.fullmatch(r"[A-Za-z0-9._/-]+", module) is None
+        for module in modules
     ):
         raise ValueError("unsafe or missing Maven module list")
     if not isinstance(profile, str) or any(c not in
@@ -98,13 +113,162 @@ def maven_commands(cell, workspace):
     test = ["./mvnw", "test", *TEST_ARGS, "-pl", module_list]
     if profile:
         test += ["-P", profile]
-    commands = [install, test]
+    commands = [
+        {"phase": "install", "argv": install, "modules": []},
+        {"phase": "normal", "argv": test, "modules": modules},
+    ]
     if any("trino-hdfs" in module for module in modules):
-        commands.append([
-            "./mvnw", "test", *TEST_ARGS, "-pl", ":trino-hdfs",
-            "-P", "test-isolated-jvm-suites",
-        ])
+        commands.append({
+            "phase": "hdfs-isolated",
+            "argv": [
+                "./mvnw", "test", *TEST_ARGS, "-pl", ":trino-hdfs",
+                "-P", "test-isolated-jvm-suites",
+            ],
+            "modules": ["lib/trino-hdfs"],
+        })
     return commands
+
+
+def verify_test_sources(workspace, modules):
+    counts = {}
+    for module in modules:
+        module_path = Path(module)
+        if module_path.is_absolute() or ".." in module_path.parts:
+            raise ValueError("unsafe test source path")
+        test_root = workspace / module_path / "src" / "test"
+        count = sum(
+            1 for path in test_root.rglob("*")
+            if path.is_file() and path.suffix in {".java", ".kt", ".scala"}
+        )
+        if count == 0:
+            raise ValueError(f"{module}: no checked-in test source; cannot require reports")
+        counts[module] = count
+    return counts
+
+
+def zero_totals():
+    return {key: 0 for key in COUNTERS}
+
+
+def add_totals(left, right):
+    return {key: left[key] + right[key] for key in COUNTERS}
+
+
+def parse_report(path):
+    root = ET.parse(path).getroot()
+    suites = list(root) if root.tag == "testsuites" else [root]
+    totals = zero_totals()
+    for suite in suites:
+        if suite.tag != "testsuite":
+            continue
+        cases = suite.findall("testcase")
+        observed = {
+            "tests": len(cases),
+            "skipped": sum(case.find("skipped") is not None for case in cases),
+            "failures": sum(case.find("failure") is not None for case in cases),
+            "errors": sum(case.find("error") is not None for case in cases),
+        }
+        for key, value in observed.items():
+            declared = suite.attrib.get(key)
+            if declared is not None and int(declared) != value:
+                raise ValueError(f"{path}: XML {key} total disagrees with testcase records")
+        passed = observed["tests"] - observed["skipped"] - observed["failures"] - observed["errors"]
+        if passed < 0:
+            raise ValueError(f"{path}: inconsistent testcase outcome totals")
+        totals = add_totals(totals, observed)
+    if root.tag == "testsuites":
+        for key, value in totals.items():
+            declared = root.attrib.get(key)
+            if declared is not None and int(declared) != value:
+                raise ValueError(f"{path}: aggregate XML {key} total disagrees with suites")
+    return totals
+
+
+def collect_phase_reports(workspace, evidence, phase_name, modules):
+    phase_dir = evidence / "phases" / phase_name
+    module_data = {}
+    phase_totals = zero_totals()
+    errors = []
+    for module in modules:
+        module_path = Path(module)
+        if module_path.is_absolute() or ".." in module_path.parts:
+            raise ValueError("unsafe report path")
+        source_dir = workspace / module_path / "target" / "surefire-reports"
+        report_paths = []
+        module_totals = zero_totals()
+        for source in sorted(source_dir.glob("TEST-*.xml")):
+            relative = Path("reports") / module_path / source.name
+            destination = phase_dir / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, destination)
+            report_paths.append(str(Path("phases") / phase_name / relative))
+            module_totals = add_totals(module_totals, parse_report(destination))
+        if not report_paths:
+            errors.append(f"{module}: no fresh Surefire XML reports")
+        elif module_totals["tests"] == 0 or module_totals["tests"] == module_totals["skipped"]:
+            errors.append(f"{module}: no executed testcases in reports")
+        if module_totals["failures"] or module_totals["errors"]:
+            errors.append(f"{module}: failures={module_totals['failures']} errors={module_totals['errors']}")
+        module_data[module] = {"reports": report_paths, **module_totals}
+        phase_totals = add_totals(phase_totals, module_totals)
+    return module_data, phase_totals, errors
+
+
+def verify_phase(artifact_dir, phase_name, phase, expected_modules):
+    if (
+        not isinstance(phase, dict)
+        or phase.get("status") != "pass"
+        or phase.get("exit_code") != 0
+        or phase.get("reports_cleared") is not True
+        or not isinstance(phase.get("modules"), dict)
+        or set(phase.get("modules", {})) != set(expected_modules)
+    ):
+        raise ValueError(f"{phase_name}: missing phase success or required module coverage")
+    total = zero_totals()
+    listed_reports = []
+    for module in expected_modules:
+        record = phase["modules"][module]
+        reports = record.get("reports")
+        if not isinstance(reports, list) or not reports:
+            raise ValueError(f"{phase_name}/{module}: no phase reports")
+        module_total = zero_totals()
+        for report in reports:
+            relative = Path(report)
+            prefix = Path("phases") / phase_name / "reports" / module
+            if relative.is_absolute() or ".." in relative.parts or relative.parent != prefix:
+                raise ValueError(f"{phase_name}/{module}: unsafe or misattributed report path")
+            report_path = artifact_dir / relative
+            if not report_path.is_file():
+                raise ValueError(f"{phase_name}/{module}: uploaded report missing")
+            module_total = add_totals(module_total, parse_report(report_path))
+            listed_reports.append(str(relative))
+        if module_total != {key: record.get(key) for key in COUNTERS}:
+            raise ValueError(f"{phase_name}/{module}: parsed report totals disagree with status")
+        if (
+            module_total["tests"] <= module_total["skipped"]
+            or module_total["failures"] > 0
+            or module_total["errors"] > 0
+        ):
+            raise ValueError(f"{phase_name}/{module}: required tests absent or failures/errors present")
+        total = add_totals(total, module_total)
+    if phase.get("totals") != total:
+        raise ValueError(f"{phase_name}: parsed phase totals disagree with status")
+    report_root = artifact_dir / "phases" / phase_name / "reports"
+    actual_reports = sorted(str(path.relative_to(artifact_dir))
+                            for path in report_root.rglob("TEST-*.xml"))
+    if sorted(listed_reports) != actual_reports:
+        raise ValueError(f"{phase_name}: uploaded report set differs from phase ledger")
+    return total
+
+
+def clear_reports(workspace, modules):
+    for module in modules:
+        module_path = Path(module)
+        if module_path.is_absolute() or ".." in module_path.parts:
+            raise ValueError("unsafe report path")
+        report_dir = workspace / module_path / "target" / "surefire-reports"
+        if report_dir.exists():
+            shutil.rmtree(report_dir)
 
 
 def run_cell(cell_id, workspace, evidence_root, inventory=None):
@@ -116,7 +280,7 @@ def run_cell(cell_id, workspace, evidence_root, inventory=None):
     evidence = Path(evidence_root) / cell_id
     evidence.mkdir(parents=True, exist_ok=True)
     status_path = evidence / "status.json"
-    status = {"id": cell_id, "source_sha": SOURCE_SHA, "status": "not-run", "commands": []}
+    status = {"id": cell_id, "source_sha": SOURCE_SHA, "status": "not-run", "phases": {}}
     timeout = cell.get("upstream_matrix", {}).get("timeout-minutes", 30)
     if not isinstance(timeout, int) or timeout < 1:
         raise ValueError(f"invalid upstream timeout for {cell_id}")
@@ -140,50 +304,53 @@ def run_cell(cell_id, workspace, evidence_root, inventory=None):
         env["PATH"] = f"{bun_path}:{env['PATH']}"
     success = True
     try:
-        for number, command in enumerate(maven_commands(cell, workspace), 1):
-            log_path = evidence / f"maven-{number}.log"
-            entry = {"argv": command, "log": log_path.name, "exit_code": None}
-            status["commands"].append(entry)
+        commands = maven_commands(cell, workspace)
+        status["test_sources"] = verify_test_sources(workspace, cell["modules"])
+        for number, command in enumerate(commands, 1):
+            phase_name = command["phase"]
+            argv = command["argv"]
+            phase_result = {
+                "argv": argv,
+                "exit_code": None,
+                "log": f"{phase_name}.log",
+            }
+            status["phases"][phase_name] = phase_result
+            if phase_name != "install":
+                clear_reports(workspace, command["modules"])
             command_env = dict(env)
             command_env["MAVEN_OPTS"] = (
                 "-Xmx3G -XX:+ExitOnOutOfMemoryError" if number == 1
                 else "-Xmx512M -XX:+ExitOnOutOfMemoryError"
             )
             try:
-                with log_path.open("wb") as log:
+                with (evidence / phase_result["log"]).open("wb") as log:
                     result = subprocess.run(
-                        command, cwd=workspace, env=command_env, stdout=log,
+                        argv, cwd=workspace, env=command_env, stdout=log,
                         stderr=subprocess.STDOUT, check=False, timeout=timeout * 60,
                     )
-                entry["exit_code"] = result.returncode
+                phase_result["exit_code"] = result.returncode
                 if result.returncode:
                     success = False
-                    break
             except subprocess.TimeoutExpired:
-                entry["exit_code"] = "timeout"
+                phase_result["exit_code"] = "timeout"
+                success = False
+            if phase_name != "install":
+                phase_result["reports_cleared"] = True
+                module_data, totals, report_errors = collect_phase_reports(
+                    workspace, evidence, phase_name, command["modules"],
+                )
+                phase_result["modules"] = module_data
+                phase_result["totals"] = totals
+                phase_result["report_errors"] = report_errors
+                if report_errors:
+                    success = False
+            phase_result["status"] = (
+                "pass" if phase_result["exit_code"] == 0
+                and not phase_result.get("report_errors") else "fail"
+            )
+            if phase_result["status"] != "pass":
                 success = False
                 break
-        reports = []
-        for module in cell["modules"]:
-            module_path = Path(module)
-            if module_path.is_absolute() or ".." in module_path.parts:
-                raise ValueError("unsafe report path")
-            report_dir = workspace / module_path / "target" / "surefire-reports"
-            for source in sorted(report_dir.glob("TEST-*.xml")):
-                destination = evidence / "reports" / module_path / source.name
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, destination)
-                reports.append(destination)
-        executed = 0
-        if reports:
-            for report in reports:
-                root = ET.parse(report).getroot()
-                executed += int(root.attrib.get("tests", "0")) - int(root.attrib.get("skipped", "0"))
-        status["reports"] = [str(path.relative_to(evidence)) for path in reports]
-        status["executed_testcases"] = executed
-        if not reports or executed <= 0:
-            status["report_error"] = "required non-empty Surefire reports were not produced"
-            success = False
     except Exception as error:
         status["error"] = f"{type(error).__name__}: {error}"
         success = False
@@ -194,10 +361,13 @@ def run_cell(cell_id, workspace, evidence_root, inventory=None):
 
 
 def verify_evidence(pilot_cell, evidence_root, inventory=None, job_result="success"):
+    inventory = inventory or load_inventory()
     plan = make_plan(pilot_cell, inventory)
+    cells_by_id = {cell["id"]: cell for cell in eligible_cells(inventory)}
     expected = plan["planned_ids"]
     root = Path(evidence_root)
     missing, failed, passed = [], [], []
+    skips_by_cell = {}
     for cell_id in expected:
         result_file = root / f"484-maven-{cell_id}" / "status.json"
         if not result_file.is_file():
@@ -207,42 +377,49 @@ def verify_evidence(pilot_cell, evidence_root, inventory=None, job_result="succe
             continue
         try:
             result = json.loads(result_file.read_text())
-        except (json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError, UnicodeError):
+            failed.append(cell_id)
+            continue
+        if not isinstance(result, dict):
             failed.append(cell_id)
             continue
         artifact_dir = result_file.parent
-        reports = result.get("reports")
-        report_count = 0
-        reports_present = isinstance(reports, list) and bool(reports)
-        if reports_present:
+        cell = cells_by_id[cell_id]
+        expected_commands = maven_commands(cell, Path("."))
+        phases = result.get("phases", {})
+        is_valid = isinstance(phases, dict) and (
+            result.get("id") == cell_id
+            and result.get("source_sha") == SOURCE_SHA
+            and result.get("status") == "pass"
+            and set(phases) == {command["phase"] for command in expected_commands}
+            and isinstance(result.get("test_sources"), dict)
+            and set(result.get("test_sources", {})) == set(cell["modules"])
+            and all(isinstance(count, int) and count > 0
+                    for count in result.get("test_sources", {}).values())
+        )
+        skipped = 0
+        if is_valid:
             try:
-                for report in reports:
-                    relative = Path(report)
-                    if relative.is_absolute() or ".." in relative.parts:
-                        reports_present = False
-                        break
-                    report_path = artifact_dir / relative
-                    if not report_path.is_file():
-                        reports_present = False
-                        break
-                    root_node = ET.parse(report_path).getroot()
-                    report_count += int(root_node.attrib.get("tests", "0")) - int(
-                        root_node.attrib.get("skipped", "0")
-                    )
-            except (ET.ParseError, OSError, TypeError, ValueError):
-                reports_present = False
-        if (
-            result.get("id") != cell_id
-            or result.get("source_sha") != SOURCE_SHA
-            or result.get("status") != "pass"
-            or not isinstance(result.get("executed_testcases"), int)
-            or result["executed_testcases"] <= 0
-            or not reports_present
-            or report_count <= 0
-        ):
+                for command in expected_commands:
+                    phase_name = command["phase"]
+                    phase = phases[phase_name]
+                    if not isinstance(phase, dict) or phase.get("argv") != command["argv"]:
+                        raise ValueError(f"{phase_name}: recorded command differs from fixed upstream mapping")
+                    if phase_name == "install":
+                        if phase.get("status") != "pass" or phase.get("exit_code") != 0:
+                            raise ValueError("install phase did not succeed")
+                    else:
+                        totals = verify_phase(
+                            artifact_dir, phase_name, phase, command["modules"],
+                        )
+                        skipped += totals["skipped"]
+            except (AttributeError, ET.ParseError, OSError, TypeError, ValueError):
+                is_valid = False
+        if not is_valid:
             failed.append(cell_id)
         else:
             passed.append(cell_id)
+            skips_by_cell[cell_id] = skipped
     if job_result != "success":
         failed.append(f"matrix-job-{job_result}")
     summary = Path(os.environ.get("GITHUB_STEP_SUMMARY", "summary.md"))
@@ -259,6 +436,7 @@ def verify_evidence(pilot_cell, evidence_root, inventory=None, job_result="succe
         f"- Source commit: `{SOURCE_SHA}`",
         f"- Planned credential-free nightly Maven cells: {len(expected)}",
         f"- Passing evidence: {len(passed)}",
+        f"- Reported skipped testcases (not counted as passes): {sum(skips_by_cell.values())}",
         f"- Missing evidence: {', '.join(missing) if missing else 'none'}",
         f"- Failed evidence: {', '.join(failed) if failed else 'none'}",
         f"- Cloud-credential-gated Maven cells excluded/not-run: {', '.join(cloud_ids) or 'none'} (not passes).",
@@ -296,6 +474,7 @@ def main():
                 {
                     "cell_id": cell["id"],
                     "timeout_minutes": cell.get("upstream_matrix", {}).get("timeout-minutes", 30),
+                    "cleanup_node": bool(CLEANUP_MODULES.intersection(cell["modules"])),
                 }
                 for cell in plan["cells"]
             ]

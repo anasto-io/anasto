@@ -54,6 +54,13 @@ jobs:
         working-directory: source
         run: |
           test "$(git rev-parse HEAD)" = "540b9167b32987eb1dec1b1411a24240ce2a1109"
+      - name: Free runner disk space for upstream large cells
+        if: matrix.cleanup_node
+        working-directory: source
+        run: .github/bin/free-disk-space.sh
+      - name: Configure upstream Docker Hub mirror
+        working-directory: source
+        run: .github/bin/configure-docker-hub-mirror.sh
       - uses: actions/setup-java@v6.0.1
         with:
           distribution: temurin

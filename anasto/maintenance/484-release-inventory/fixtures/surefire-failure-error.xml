@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="OfflineFixture" tests="2" errors="1" skipped="0" failures="1">
+    <testcase classname="OfflineFixture" name="assertionFailure">
+        <failure message="fixture failure"/>
+    </testcase>
+    <testcase classname="OfflineFixture" name="testError">
+        <error message="fixture error"/>
+    </testcase>
+</testsuite>

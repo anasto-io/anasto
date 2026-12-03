@@ -18,6 +18,13 @@ RUNNER_SPEC.loader.exec_module(runner)
 WORKFLOW_PATH = MODULE_PATH.parents[3] / ".github" / "workflows" / "hosted-484-maven.yml"
 
 
+def add_test_sources(workspace, modules):
+    for module in modules:
+        test_root = Path(workspace) / module / "src/test/java"
+        test_root.mkdir(parents=True, exist_ok=True)
+        (test_root / "OfflineFixture.java").write_text("// fixture only; never compiled\n")
+
+
 class InventoryValidationTest(unittest.TestCase):
     def test_rejects_duplicate_ids(self):
         manifest = {"entries": [
@@ -60,6 +67,10 @@ class InventoryValidationTest(unittest.TestCase):
             [entry["id"] for entry in plan["excluded"]
              if entry["reason"] == "cloud credentials required"],
         )
+        self.assertTrue(any(
+            cell_id == "maven-0d32b92b32e6"
+            for cell_id in plan["cleanup_cells"]
+        ))
 
     def test_pilot_selection_is_fixed_to_eligible_inventory_ids(self):
         plan = runner.make_plan("maven-4469f0652aed")
@@ -76,11 +87,12 @@ class InventoryValidationTest(unittest.TestCase):
         }
         commands = runner.maven_commands(cell, Path("/tmp/source"))
         self.assertEqual(len(commands), 3)
-        self.assertIn("-am", commands[0])
-        self.assertIn("-P", commands[1])
-        self.assertIn("fte-tests", commands[1])
-        self.assertNotIn("gib", " ".join(commands[0] + commands[1]).lower())
-        self.assertEqual(commands[2][-1], "test-isolated-jvm-suites")
+        self.assertIn("-am", commands[0]["argv"])
+        self.assertIn("-P", commands[1]["argv"])
+        self.assertIn("fte-tests", commands[1]["argv"])
+        self.assertNotIn("gib", " ".join(commands[0]["argv"] + commands[1]["argv"]).lower())
+        self.assertEqual(commands[2]["argv"][-1], "test-isolated-jvm-suites")
+        self.assertEqual(commands[2]["modules"], ["lib/trino-hdfs"])
 
     def test_missing_evidence_is_not_a_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -94,6 +106,11 @@ class InventoryValidationTest(unittest.TestCase):
 
     def test_successful_maven_process_without_surefire_report_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
+            add_test_sources(tmp, ["core/trino-main"])
+            stale_dir = Path(tmp) / "core/trino-main/target/surefire-reports"
+            stale_dir.mkdir(parents=True)
+            fixture = Path(__file__).with_name("fixtures") / "surefire-pass-skip.xml"
+            (stale_dir / "TEST-stale.xml").write_bytes(fixture.read_bytes())
             with patch.dict("os.environ", {"JAVA_HOME": "/fake/java"}):
                 with patch.object(runner.subprocess, "run", return_value=SimpleNamespace(returncode=0)):
                     result = runner.run_cell(
@@ -104,7 +121,75 @@ class InventoryValidationTest(unittest.TestCase):
             )
             self.assertEqual(result, 1)
             self.assertEqual(status["status"], "fail")
-            self.assertIn("Surefire reports", status["report_error"])
+            self.assertTrue(status["phases"]["normal"]["report_errors"])
+
+    def test_phase_reports_preserve_skips_and_verify_hdfs_separately(self):
+        fixture = Path(__file__).with_name("fixtures") / "surefire-pass-skip.xml"
+        inventory = runner.load_inventory()
+        cell_id = "maven-39bfd47e0102"
+        cell = next(cell for cell in runner.eligible_cells(inventory) if cell["id"] == cell_id)
+
+        def successful_command(argv, cwd, **kwargs):
+            command_index = successful_command.calls
+            successful_command.calls += 1
+            if command_index == 1:
+                modules = cell["modules"]
+            elif command_index == 2:
+                modules = ["lib/trino-hdfs"]
+            else:
+                modules = []
+            for module in modules:
+                report_dir = Path(cwd) / module / "target" / "surefire-reports"
+                report_dir.mkdir(parents=True, exist_ok=True)
+                (report_dir / "TEST-offline-fixture.xml").write_bytes(fixture.read_bytes())
+            return SimpleNamespace(returncode=0)
+
+        successful_command.calls = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            add_test_sources(tmp, cell["modules"])
+            with patch.dict("os.environ", {"JAVA_HOME": "/fake/java"}):
+                with patch.object(runner.subprocess, "run", side_effect=successful_command):
+                    result = runner.run_cell(cell_id, tmp, Path(tmp) / "evidence", inventory)
+            self.assertEqual(result, 0)
+            artifact = Path(tmp) / "evidence" / cell_id
+            status = json.loads((artifact / "status.json").read_text())
+            self.assertEqual(set(status["phases"]), {"install", "normal", "hdfs-isolated"})
+            self.assertEqual(status["phases"]["normal"]["totals"]["skipped"], len(cell["modules"]))
+            self.assertEqual(status["phases"]["hdfs-isolated"]["totals"]["skipped"], 1)
+            with patch.dict("os.environ", {"GITHUB_STEP_SUMMARY": str(Path(tmp) / "summary.md")}):
+                self.assertEqual(runner.verify_evidence(
+                    cell_id, Path(tmp) / "evidence", inventory,
+                ), 0)
+
+    def test_xml_failures_and_errors_fail_even_when_maven_exits_zero(self):
+        fixture = Path(__file__).with_name("fixtures") / "surefire-failure-error.xml"
+        totals = runner.parse_report(fixture)
+        self.assertEqual(totals, {"tests": 2, "skipped": 0, "failures": 1, "errors": 1})
+        cell_id = "maven-4469f0652aed"
+
+        def successful_but_failing_xml(argv, cwd, **kwargs):
+            if "test" in argv:
+                report_dir = Path(cwd) / "core/trino-main/target/surefire-reports"
+                report_dir.mkdir(parents=True, exist_ok=True)
+                (report_dir / "TEST-offline-fixture.xml").write_bytes(fixture.read_bytes())
+            return SimpleNamespace(returncode=0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            add_test_sources(tmp, ["core/trino-main"])
+            with patch.dict("os.environ", {"JAVA_HOME": "/fake/java"}):
+                with patch.object(runner.subprocess, "run", side_effect=successful_but_failing_xml):
+                    result = runner.run_cell(cell_id, tmp, Path(tmp) / "evidence")
+            status = json.loads(
+                (Path(tmp) / "evidence" / cell_id / "status.json").read_text()
+            )
+            self.assertEqual(result, 1)
+            self.assertEqual(status["phases"]["normal"]["totals"]["failures"], 1)
+            self.assertEqual(status["phases"]["normal"]["totals"]["errors"], 1)
+
+    def test_xml_declared_totals_must_match_testcase_records(self):
+        fixture = Path(__file__).with_name("fixtures") / "surefire-inconsistent.xml"
+        with self.assertRaisesRegex(ValueError, "disagrees with testcase records"):
+            runner.parse_report(fixture)
 
     def test_workflow_is_manual_main_only_and_secret_free(self):
         workflow = WORKFLOW_PATH.read_text()
