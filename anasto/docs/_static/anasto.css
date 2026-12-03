@@ -1,0 +1,75 @@
+/*
+ * Anasto brand colors: Deep Space Navy #131B2E, Electric Cyan #15D4E8,
+ * and Warm Amber Orange #E8832A.
+ */
+
+:root {
+  --pst-color-primary: #131b2e;
+  --pst-color-secondary: #131b2e;
+  --pst-color-accent: #087f8c;
+  --pst-color-link: #075d68;
+  --pst-color-link-hover: #064a53;
+  --pst-color-inline-code: #075d68;
+  --pst-color-background: #ffffff;
+  --pst-color-on-background: #ffffff;
+  --pst-color-surface: #f4f6fa;
+  --pst-color-text-base: #20283a;
+  --pst-color-text-muted: #4d5668;
+  --anasto-navy: #131b2e;
+  --anasto-cyan: #15d4e8;
+  --anasto-amber: #e8832a;
+}
+
+html[data-theme="dark"] {
+  --pst-color-primary: #15d4e8;
+  --pst-color-secondary: #15d4e8;
+  --pst-color-accent: #15d4e8;
+  --pst-color-link: #15d4e8;
+  --pst-color-link-hover: #8beef6;
+  --pst-color-inline-code: #8beef6;
+  --pst-color-background: #131b2e;
+  --pst-color-on-background: #131b2e;
+  --pst-color-surface: #1b263c;
+  --pst-color-text-base: #f2f5fb;
+  --pst-color-text-muted: #c1c9d8;
+}
+
+.bd-header {
+  background-color: var(--anasto-navy);
+  border-bottom: 3px solid var(--anasto-cyan);
+}
+
+.bd-header .navbar-nav .nav-link,
+.bd-header .navbar-brand,
+.bd-header .navbar-icon-links a {
+  color: #ffffff;
+}
+
+.bd-header .navbar-nav .nav-link:hover,
+.bd-header .navbar-icon-links a:hover {
+  color: var(--anasto-cyan);
+}
+
+.bd-sidebar-primary .nav-link.active,
+.bd-sidebar-primary .nav-link:hover {
+  color: var(--pst-color-link);
+}
+
+.bd-content a:focus-visible,
+.bd-sidebar a:focus-visible,
+.bd-header a:focus-visible {
+  outline: 2px solid var(--anasto-amber);
+  outline-offset: 3px;
+}
+
+.bd-content h1,
+.bd-content h2 {
+  border-bottom: 2px solid var(--anasto-amber);
+  padding-bottom: 0.2em;
+}
+
+html[data-theme="dark"] .bd-header .navbar-nav .nav-link,
+html[data-theme="dark"] .bd-header .navbar-brand,
+html[data-theme="dark"] .bd-header .navbar-icon-links a {
+  color: #ffffff;
+}
