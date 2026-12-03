@@ -133,7 +133,7 @@ html_static_path = ['static']
 
 html_title = '%s %s Documentation' % (project, release)
 
-html_logo = 'images/trino.svg'
+html_logo = 'images/jumbo.png'
 html_favicon = 'images/trino.svg'
 html_baseurl = 'https://trino.io/docs/current/'
 
@@ -149,6 +149,7 @@ html_additional_pages = {
 }
 
 html_theme_options = {
+    'site_name': 'Anasto',
     'site_url': html_baseurl,
     'repo_url': 'https://github.com/trinodb/trino',
     'repo_name': 'Trino',
