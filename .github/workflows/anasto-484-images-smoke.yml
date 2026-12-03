@@ -20,14 +20,11 @@ name: anasto-484-images-smoke
 # secrets and no write permissions. The runner-local images disappear with the
 # runner.
 #
-# The push trigger is temporary and scoped to this one-off CI branch. Remove it
-# after the successful run; the workflow can then be dispatched from main.
+# The workflow is manual-only: it ran once from this one-off CI branch via a
+# temporary push trigger, which was then removed.
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - ci/484-images-3a80f7c
 
 permissions:
   contents: read
