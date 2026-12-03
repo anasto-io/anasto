@@ -12,6 +12,7 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 html_theme = "pydata_sphinx_theme"
 html_title = "Anasto"
+html_logo = "_static/images/jumbo.png"
 # CI may set ANASTO_DOCS_BASE_URL to the configured GitHub Pages URL.
 # For local builds, use the repository's active project Pages URL.
 html_baseurl = os.environ.get(
@@ -20,6 +21,7 @@ html_baseurl = os.environ.get(
 html_static_path = ["_static"]
 html_css_files = ["anasto.css"]
 html_theme_options = {
+    "logo": {"text": "Anasto"},
     "show_nav_level": 2,
     "navigation_depth": 2,
     "collapse_navigation": False,
