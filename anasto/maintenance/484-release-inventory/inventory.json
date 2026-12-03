@@ -1,0 +1,1718 @@
+{
+  "entries": [
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-25e6b0369ba5",
+      "kind": "maven",
+      "modules": [
+        "client/trino-jdbc",
+        "core/trino-spi",
+        "core/trino-web-ui"
+      ],
+      "name": "test (client/trino-jdbc, core/trino-spi, core/trino-web-ui)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-4469f0652aed",
+      "kind": "maven",
+      "modules": [
+        "core/trino-main"
+      ],
+      "name": "test (core/trino-main)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L29"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-39bfd47e0102",
+      "kind": "maven",
+      "modules": [
+        "lib/trino-filesystem",
+        "lib/trino-filesystem-azure",
+        "lib/trino-filesystem-gcs",
+        "lib/trino-filesystem-manager",
+        "lib/trino-filesystem-s3",
+        "lib/trino-hdfs",
+        "lib/trino-hive-formats",
+        "plugin/trino-blob-cache-alluxio",
+        "plugin/trino-blob-cache-memory"
+      ],
+      "name": "test (lib/trino-filesystem, lib/trino-filesystem-azure, lib/trino-filesystem-gcs, lib/trino-filesystem-manager, lib/trino-filesystem-s3, lib/trino-hdfs, lib/trino-hive-formats, plugin/trino-blob-cache-alluxio, plugin/trino-blob-cache-memory)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
+      "id": "maven-3a7b2c744917",
+      "kind": "maven",
+      "modules": [
+        "lib/trino-filesystem-azure"
+      ],
+      "name": "test (lib/trino-filesystem-azure, cloud-tests)",
+      "profile": "cloud-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L30",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
+      "id": "maven-02709fc039c6",
+      "kind": "maven",
+      "modules": [
+        "lib/trino-filesystem-gcs"
+      ],
+      "name": "test (lib/trino-filesystem-gcs, cloud-tests)",
+      "profile": "cloud-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L31",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
+      "id": "maven-cf59c7b85c3c",
+      "kind": "maven",
+      "modules": [
+        "lib/trino-filesystem-s3"
+      ],
+      "name": "test (lib/trino-filesystem-s3, cloud-tests)",
+      "profile": "cloud-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L32",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-247f224f1752",
+      "kind": "maven",
+      "modules": [
+        "lib/trino-orc",
+        "lib/trino-parquet"
+      ],
+      "name": "test (lib/trino-orc, lib/trino-parquet)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-64cb0ef663f4",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-base-jdbc",
+        "plugin/trino-faker",
+        "plugin/trino-geospatial",
+        "plugin/trino-memory",
+        "plugin/trino-openlineage",
+        "plugin/trino-thrift"
+      ],
+      "name": "test (plugin/trino-base-jdbc, plugin/trino-faker, plugin/trino-geospatial, plugin/trino-memory, plugin/trino-openlineage, plugin/trino-thrift)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-912f73621b52",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-bigquery"
+      ],
+      "name": "test (plugin/trino-bigquery)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L33",
+        ".github/schedule-config.yml#L36"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
+      "id": "maven-a31e08ab0516",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-bigquery"
+      ],
+      "name": "test (plugin/trino-bigquery, cloud-tests-2)",
+      "profile": "cloud-tests-2",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L36",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-3e872b5774e9",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-cassandra"
+      ],
+      "name": "test (plugin/trino-cassandra)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L37"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-9e63d1c1d3d9",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-clickhouse"
+      ],
+      "name": "test (plugin/trino-clickhouse)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L38"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-4e653b170218",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-delta-lake"
+      ],
+      "name": "test (plugin/trino-delta-lake)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L39",
+        ".github/schedule-config.yml#L40",
+        ".github/schedule-config.yml#L41"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
+      "id": "maven-6919d233a06b",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-delta-lake"
+      ],
+      "name": "test (plugin/trino-delta-lake, cloud-tests)",
+      "profile": "cloud-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L40",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-fb59f6837fe4",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-delta-lake"
+      ],
+      "name": "test (plugin/trino-delta-lake, fte-tests)",
+      "profile": "fte-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L41"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-83d1d2e2f236",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-druid"
+      ],
+      "name": "test (plugin/trino-druid)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L42"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-09e5a98c79b8",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-duckdb"
+      ],
+      "name": "test (plugin/trino-duckdb)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L43"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-dc2d2996fa60",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-elasticsearch"
+      ],
+      "name": "test (plugin/trino-elasticsearch)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L44"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-3ba81b4b0e3e",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-exasol"
+      ],
+      "name": "test (plugin/trino-exasol)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L46"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
+      "id": "maven-ca99ee1d85ac",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-exchange-filesystem"
+      ],
+      "name": "test (plugin/trino-exchange-filesystem, cloud-tests)",
+      "profile": "cloud-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L45",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-bd05d9ece95a",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-google-sheets"
+      ],
+      "name": "test (plugin/trino-google-sheets)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L47",
+        ".github/schedule-config.yml#L48"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
+      "id": "maven-80e88a39ad57",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-google-sheets"
+      ],
+      "name": "test (plugin/trino-google-sheets, cloud-tests)",
+      "profile": "cloud-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L48",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-5618ccb444c5",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-hive"
+      ],
+      "name": "test (plugin/trino-hive)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L49",
+        ".github/schedule-config.yml#L50",
+        ".github/schedule-config.yml#L51"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-08348a24da35",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-hive"
+      ],
+      "name": "test (plugin/trino-hive, fte-tests)",
+      "profile": "fte-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L50"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-4c09f0c74961",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-hive"
+      ],
+      "name": "test (plugin/trino-hive, test-parquet)",
+      "profile": "test-parquet",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L51"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-79e902548df3",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-hudi"
+      ],
+      "name": "test (plugin/trino-hudi)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L52"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-0d32b92b32e6",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-iceberg"
+      ],
+      "name": "test (plugin/trino-iceberg)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L53",
+        ".github/schedule-config.yml#L54",
+        ".github/schedule-config.yml#L55",
+        ".github/schedule-config.yml#L56"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
+      "id": "maven-18b48153e8f4",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-iceberg"
+      ],
+      "name": "test (plugin/trino-iceberg, cloud-tests)",
+      "profile": "cloud-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L54",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-3f5ed87722b4",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-iceberg"
+      ],
+      "name": "test (plugin/trino-iceberg, floci-and-avro)",
+      "profile": "floci-and-avro",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L56"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-d873643da5cc",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-iceberg"
+      ],
+      "name": "test (plugin/trino-iceberg, fte-tests)",
+      "profile": "fte-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L55"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-ebfb62454326",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-ignite"
+      ],
+      "name": "test (plugin/trino-ignite)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L57"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-3a9220b13188",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-kafka"
+      ],
+      "name": "test (plugin/trino-kafka)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L58"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-1a4379526680",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-lakehouse"
+      ],
+      "name": "test (plugin/trino-lakehouse)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L59"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-8a349415047f",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-mariadb"
+      ],
+      "name": "test (plugin/trino-mariadb)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L60"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-4d76fb4bdfe0",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-mongodb"
+      ],
+      "name": "test (plugin/trino-mongodb)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L61"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-3c07b1e17713",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-mysql"
+      ],
+      "name": "test (plugin/trino-mysql)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L62"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-3b53dcaf9c70",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-opensearch"
+      ],
+      "name": "test (plugin/trino-opensearch)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L63"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-9c7cd497e354",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-oracle"
+      ],
+      "name": "test (plugin/trino-oracle)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L64"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-1360d5f2048b",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-pinot"
+      ],
+      "name": "test (plugin/trino-pinot)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L65"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-c85a39990189",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-postgresql"
+      ],
+      "name": "test (plugin/trino-postgresql)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L66"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-5acb000bb450",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-redis"
+      ],
+      "name": "test (plugin/trino-redis)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L67"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-f76ecfcdde0e",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-redshift"
+      ],
+      "name": "test (plugin/trino-redshift)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L68",
+        ".github/schedule-config.yml#L69",
+        ".github/schedule-config.yml#L70"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
+      "id": "maven-bbbbdb8b8f60",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-redshift"
+      ],
+      "name": "test (plugin/trino-redshift, cloud-tests)",
+      "profile": "cloud-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L69",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-54c7c94a4bf2",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-redshift"
+      ],
+      "name": "test (plugin/trino-redshift, fte-tests)",
+      "profile": "fte-tests",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L70"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-aa0a4dd9b216",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-resource-group-managers"
+      ],
+      "name": "test (plugin/trino-resource-group-managers)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L71"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-4a9cb23974ff",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-singlestore"
+      ],
+      "name": "test (plugin/trino-singlestore)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L72"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-84a7065c8fab",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-snowflake"
+      ],
+      "name": "test (plugin/trino-snowflake)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L73",
+        ".github/schedule-config.yml#L75"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-ddd6e10dd865",
+      "kind": "maven",
+      "modules": [
+        "plugin/trino-sqlserver"
+      ],
+      "name": "test (plugin/trino-sqlserver)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L76"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-fbf85e171c9c",
+      "kind": "maven",
+      "modules": [
+        "testing/trino-faulttolerant-tests"
+      ],
+      "name": "test (testing/trino-faulttolerant-tests, default)",
+      "profile": "default",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L77"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-5349e0128149",
+      "kind": "maven",
+      "modules": [
+        "testing/trino-faulttolerant-tests"
+      ],
+      "name": "test (testing/trino-faulttolerant-tests, test-fault-tolerant-delta)",
+      "profile": "test-fault-tolerant-delta",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L78"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-e33269891462",
+      "kind": "maven",
+      "modules": [
+        "testing/trino-faulttolerant-tests"
+      ],
+      "name": "test (testing/trino-faulttolerant-tests, test-fault-tolerant-hive)",
+      "profile": "test-fault-tolerant-hive",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L79"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-c10b98daaef5",
+      "kind": "maven",
+      "modules": [
+        "testing/trino-faulttolerant-tests"
+      ],
+      "name": "test (testing/trino-faulttolerant-tests, test-fault-tolerant-iceberg)",
+      "profile": "test-fault-tolerant-iceberg",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L80"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "scheduled-maven",
+      "id": "maven-1482c06c3e69",
+      "kind": "maven",
+      "modules": [
+        "testing/trino-tests"
+      ],
+      "name": "test (testing/trino-tests)",
+      "profile": "",
+      "schedule_coverage": [
+        "nightly"
+      ],
+      "sources": [
+        ".github/schedule-config.yml#L81"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-mysql",
+      "kind": "product-suite",
+      "name": "SuiteMysql",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteMysql"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-postgresql",
+      "kind": "product-suite",
+      "name": "SuitePostgresql",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuitePostgresql"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-sqlserver",
+      "kind": "product-suite",
+      "name": "SuiteSqlServer",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteSqlServer"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-functions",
+      "kind": "product-suite",
+      "name": "SuiteFunctions",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteFunctions"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-tpch",
+      "kind": "product-suite",
+      "name": "SuiteTpch",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteTpch"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-tpcds",
+      "kind": "product-suite",
+      "name": "SuiteTpcds",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteTpcds"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-exasol",
+      "kind": "product-suite",
+      "name": "SuiteExasol",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteExasol"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-cassandra",
+      "kind": "product-suite",
+      "name": "SuiteCassandra",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteCassandra"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-clickhouse",
+      "kind": "product-suite",
+      "name": "SuiteClickhouse",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteClickhouse"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-blackhole",
+      "kind": "product-suite",
+      "name": "SuiteBlackHole",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteBlackHole"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-allconnectorssmoke",
+      "kind": "product-suite",
+      "name": "SuiteAllConnectorsSmoke",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteAllConnectorsSmoke"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-ignite",
+      "kind": "product-suite",
+      "name": "SuiteIgnite",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteIgnite"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-kafka",
+      "kind": "product-suite",
+      "name": "SuiteKafka",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteKafka"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-ldap",
+      "kind": "product-suite",
+      "name": "SuiteLdap",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteLdap"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-oauth2",
+      "kind": "product-suite",
+      "name": "SuiteOauth2",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteOauth2"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-clients",
+      "kind": "product-suite",
+      "name": "SuiteClients",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteClients"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-jdbckerberos",
+      "kind": "product-suite",
+      "name": "SuiteJdbcKerberos",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteJdbcKerberos"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-loki",
+      "kind": "product-suite",
+      "name": "SuiteLoki",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteLoki"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-ranger",
+      "kind": "product-suite",
+      "name": "SuiteRanger",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteRanger"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-tls",
+      "kind": "product-suite",
+      "name": "SuiteTls",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteTls"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-hivebasic",
+      "kind": "product-suite",
+      "name": "SuiteHiveBasic",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteHiveBasic"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-hmsonly",
+      "kind": "product-suite",
+      "name": "SuiteHmsOnly",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteHmsOnly"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-hivestorageformats",
+      "kind": "product-suite",
+      "name": "SuiteHiveStorageFormats",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteHiveStorageFormats"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-sqlcancel",
+      "kind": "product-suite",
+      "name": "SuiteSqlCancel",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteSqlCancel"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-hdfsimpersonation",
+      "kind": "product-suite",
+      "name": "SuiteHdfsImpersonation",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteHdfsImpersonation"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-twohives",
+      "kind": "product-suite",
+      "name": "SuiteTwoHives",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteTwoHives"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-hive4",
+      "kind": "product-suite",
+      "name": "SuiteHive4",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteHive4"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-hudi",
+      "kind": "product-suite",
+      "name": "SuiteHudi",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteHudi"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-hivetransactional",
+      "kind": "product-suite",
+      "name": "SuiteHiveTransactional",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteHiveTransactional"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-authorization",
+      "kind": "product-suite",
+      "name": "SuiteAuthorization",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteAuthorization"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-faulttolerant",
+      "kind": "product-suite",
+      "name": "SuiteFaultTolerant",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteFaultTolerant"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-hivespark",
+      "kind": "product-suite",
+      "name": "SuiteHiveSpark",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteHiveSpark"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-hivealluxiocaching",
+      "kind": "product-suite",
+      "name": "SuiteHiveAlluxioCaching",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteHiveAlluxioCaching"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-storageformatsdetailed",
+      "kind": "product-suite",
+      "name": "SuiteStorageFormatsDetailed",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteStorageFormatsDetailed"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-parquet",
+      "kind": "product-suite",
+      "name": "SuiteParquet",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteParquet"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-iceberg",
+      "kind": "product-suite",
+      "name": "SuiteIceberg",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteIceberg"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-icebergvariants",
+      "kind": "product-suite",
+      "name": "SuiteIcebergVariants",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteIcebergVariants"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-deltalakefloci",
+      "kind": "product-suite",
+      "name": "SuiteDeltaLakeFloci",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteDeltaLakeFloci"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-deltalakehdfs",
+      "kind": "product-suite",
+      "name": "SuiteDeltaLakeHdfs",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteDeltaLakeHdfs"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-deltalakeoss",
+      "kind": "product-suite",
+      "name": "SuiteDeltaLakeOss",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteDeltaLakeOss"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-deltalakealluxiocaching",
+      "kind": "product-suite",
+      "name": "SuiteDeltaLakeAlluxioCaching",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteDeltaLakeAlluxioCaching"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-compatibility",
+      "kind": "product-suite",
+      "name": "SuiteCompatibility",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteCompatibility"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-gcs",
+      "kind": "product-suite",
+      "name": "SuiteGcs",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteGcs"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-azure",
+      "kind": "product-suite",
+      "name": "SuiteAzure",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteAzure"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-deltalakedatabricks143",
+      "kind": "product-suite",
+      "name": "SuiteDeltaLakeDatabricks143",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteDeltaLakeDatabricks143"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-deltalakedatabricks154",
+      "kind": "product-suite",
+      "name": "SuiteDeltaLakeDatabricks154",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteDeltaLakeDatabricks154"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-deltalakedatabricks164",
+      "kind": "product-suite",
+      "name": "SuiteDeltaLakeDatabricks164",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteDeltaLakeDatabricks164"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-deltalakedatabricks173",
+      "kind": "product-suite",
+      "name": "SuiteDeltaLakeDatabricks173",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteDeltaLakeDatabricks173"
+    },
+    {
+      "classification": "product-suite",
+      "id": "product-deltalakedatabricks18",
+      "kind": "product-suite",
+      "name": "SuiteDeltaLakeDatabricks18",
+      "sources": [
+        ".github/bin/build-pt-matrix.py",
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active",
+      "suite": "SuiteDeltaLakeDatabricks18"
+    },
+    {
+      "classification": "disabled-upstream",
+      "id": "product-snowflake-disabled",
+      "kind": "product-suite",
+      "name": "SuiteSnowflake",
+      "sources": [
+        ".github/bin/build-pt-matrix.py"
+      ],
+      "status": "disabled",
+      "suite": "SuiteSnowflake"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-artifact-checks",
+      "kind": "workflow-job",
+      "name": "artifact-checks",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-build-pt",
+      "kind": "workflow-job",
+      "name": "build-pt",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-build-success",
+      "kind": "workflow-job",
+      "name": "build-success",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-build-test-matrix",
+      "kind": "workflow-job",
+      "name": "build-test-matrix",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-check-commit",
+      "kind": "workflow-job",
+      "name": "check-commit",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-check-commit-messages",
+      "kind": "workflow-job",
+      "name": "check-commit-messages",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-check-commits-dispatcher",
+      "kind": "workflow-job",
+      "name": "check-commits-dispatcher",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-error-prone-checks",
+      "kind": "workflow-job",
+      "name": "error-prone-checks",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-maven-checks",
+      "kind": "workflow-job",
+      "name": "maven-checks",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-mvnd-build",
+      "kind": "workflow-job",
+      "name": "mvnd-build",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-path-filters",
+      "kind": "workflow-job",
+      "name": "path-filters",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "other-test-job",
+      "id": "job-test-jdbc-compatibility",
+      "kind": "workflow-job",
+      "name": "test-jdbc-compatibility",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "other-test-job",
+      "id": "job-test-other-modules",
+      "kind": "workflow-job",
+      "name": "test-other-modules",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    },
+    {
+      "classification": "ci-support-job",
+      "id": "job-zizmor",
+      "kind": "workflow-job",
+      "name": "zizmor",
+      "sources": [
+        ".github/workflows/ci.yml"
+      ],
+      "status": "active"
+    }
+  ],
+  "inputs": {
+    "maven_generator": ".github/bin/build-matrix-schedule-aware.py",
+    "product_generator": ".github/bin/build-pt-matrix.py",
+    "schedule_config": ".github/schedule-config.yml",
+    "workflow": ".github/workflows/ci.yml",
+    "yaml_dependency": "PyYAML==6.0.3"
+  },
+  "release": "484",
+  "schema_version": 1,
+  "upstream_commit": "e2d50bb733e193607c44be84ad80ce2430ba1d01"
+}
