@@ -271,6 +271,40 @@ def clear_reports(workspace, modules):
             shutil.rmtree(report_dir)
 
 
+def maven_environment(java_home, workspace, modules, parent=None):
+    """Build the credential-free Maven environment, retaining only locale settings."""
+    parent = os.environ if parent is None else parent
+    env = {
+        "PATH": f"{java_home}/bin:{os.defpath}",
+        "JAVA_HOME": java_home,
+        "HOME": str(Path.home()),
+        "CI": "true",
+        "CONTINUOUS_INTEGRATION": "true",
+        "MAVEN_OPTS": "-Xmx512M -XX:+ExitOnOutOfMemoryError",
+        "MAVEN_ARGS": f"--global-settings {workspace}/.mvn/settings-ci.xml",
+        "MVNW_REPOURL": "https://maven-central.storage-download.googleapis.com/maven2",
+        "TESTCONTAINERS_PULL_PAUSE_TIMEOUT": "600",
+        "SEGMENT_DOWNLOAD_TIMEOUT_MINS": "5",
+    }
+    for name, value in parent.items():
+        if (name == "LANG" or name.startswith("LC_")) and re.fullmatch(
+            r"[A-Za-z0-9_.@-]*", value,
+        ):
+            env[name] = value
+    if "TZ" in parent:
+        env["TZ"] = parent["TZ"]
+    if not any(name in env and env[name] for name in ("LANG", "LC_ALL", "LC_CTYPE")):
+        env["LANG"] = "C.UTF-8"
+    if "trino-web-ui" in " ".join(modules):
+        bun_path = workspace / ".bun" / "bin"
+        env["PATH"] = f"{bun_path}:{env['PATH']}"
+    selected_locale = next(
+        (env[name] for name in ("LC_ALL", "LC_CTYPE", "LANG") if env.get(name)),
+        "C.UTF-8",
+    )
+    return env, selected_locale
+
+
 def run_cell(cell_id, workspace, evidence_root, inventory=None):
     inventory = inventory or load_inventory()
     cell = next((cell for cell in eligible_cells(inventory) if cell["id"] == cell_id), None)
@@ -287,21 +321,8 @@ def run_cell(cell_id, workspace, evidence_root, inventory=None):
     java_home = os.environ.get("JAVA_HOME")
     if not java_home:
         raise RuntimeError("JAVA_HOME is missing; set up the pinned Temurin before running a cell")
-    env = {
-        "PATH": f"{java_home}/bin:{os.defpath}",
-        "JAVA_HOME": java_home,
-        "HOME": str(Path.home()),
-        "CI": "true",
-        "CONTINUOUS_INTEGRATION": "true",
-        "MAVEN_OPTS": "-Xmx512M -XX:+ExitOnOutOfMemoryError",
-        "MAVEN_ARGS": f"--global-settings {workspace}/.mvn/settings-ci.xml",
-        "MVNW_REPOURL": "https://maven-central.storage-download.googleapis.com/maven2",
-        "TESTCONTAINERS_PULL_PAUSE_TIMEOUT": "600",
-        "SEGMENT_DOWNLOAD_TIMEOUT_MINS": "5",
-    }
-    if "trino-web-ui" in " ".join(cell["modules"]):
-        bun_path = workspace / ".bun" / "bin"
-        env["PATH"] = f"{bun_path}:{env['PATH']}"
+    env, selected_locale = maven_environment(java_home, workspace, cell["modules"])
+    status["locale"] = selected_locale
     success = True
     try:
         commands = maven_commands(cell, workspace)
