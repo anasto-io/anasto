@@ -366,19 +366,32 @@ jobs:
           wait_for_query "$current_name" "$EVIDENCE/query-current.txt"
           grep -Fq '1' "$EVIDENCE/query-current.txt"
 
-          # The pinned WebUiConfig defaults legacyEnabled to false, so the
-          # README's default-config expectation for /ui/legacy/query.html is
-          # recorded here rather than silently treated as a pass.
-          default_legacy_status=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "http://127.0.0.1:18080/ui/legacy/query.html")
-          echo "default_legacy_query_status=${default_legacy_status}" | tee "$EVIDENCE/default-legacy-status.txt"
+          # The pinned WebUiConfig defaults legacyEnabled to false. Also, the
+          # legacy UI is behind the legacy login form in 484, so with the
+          # default config the request redirects to the login page rather than
+          # returning the README's 200 expectation. Record the observed status
+          # and redirect target here.
+          default_legacy_headers="$EVIDENCE/default-legacy-headers.txt"
+          default_legacy_status=$(curl -sS --max-time 20 -D "$default_legacy_headers" -o /dev/null -w '%{http_code}' "http://127.0.0.1:18080/ui/legacy/query.html")
+          {
+            echo "default_legacy_query_status=${default_legacy_status}"
+            grep -i '^location:' "$default_legacy_headers" || true
+          } | tee "$EVIDENCE/default-legacy-status.txt"
 
           docker rm -f "$current_name" >/dev/null
 
-          # Legacy UI with the pinned config option explicitly enabled, so the
-          # branded legacy pages are actually exercised.
+          # Legacy UI with the pinned config option explicitly enabled. The 484
+          # legacy UI requires web authentication, and the default insecure
+          # form login redirects every legacy page to login.html, so use the
+          # supported fixed-user authenticator to reach the actual branded
+          # legacy pages and assets.
           mkdir -p "$EVIDENCE/legacy-etc"
           cp -R core/docker/default/etc/. "$EVIDENCE/legacy-etc/"
-          printf '\nweb-ui.legacy.enabled=true\n' >> "$EVIDENCE/legacy-etc/config.properties"
+          {
+            printf '\nweb-ui.legacy.enabled=true\n'
+            printf 'web-ui.authentication.type=fixed\n'
+            printf 'web-ui.user=anasto-ci\n'
+          } >> "$EVIDENCE/legacy-etc/config.properties"
 
           docker run -d --name "$legacy_name" --platform "$platform" \
             -p 127.0.0.1:18081:8080 \
@@ -439,11 +452,13 @@ jobs:
             fi
             echo "### README discrepancy"
             echo
-            echo "The pinned \`WebUiConfig\` defaults \`legacyEnabled\` to false, so the default"
-            echo "container returns non-200 for \`/ui/legacy/query.html\`. The README's step 4"
-            echo "expectation of 200 without enabling the legacy UI is therefore unverified as"
-            echo "written; the legacy pages were instead exercised with"
-            echo "\`web-ui.legacy.enabled=true\`."
+            echo "The pinned \`WebUiConfig\` defaults \`legacyEnabled\` to false, and the 484"
+            echo "legacy UI is also behind the legacy login form. With the default container"
+            echo "config, \`/ui/legacy/query.html\` therefore redirects to the login page"
+            echo "(observed in \`default-legacy-status.txt\`) instead of returning the README's"
+            echo "200 expectation. The branded legacy pages were exercised with"
+            echo "\`web-ui.legacy.enabled=true\` plus the supported fixed-user Web UI"
+            echo "authenticator."
           } >> "$summary"
 
       - name: Upload evidence
