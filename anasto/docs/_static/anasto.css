@@ -44,6 +44,12 @@ html[data-theme="dark"] {
   border-bottom: 3px solid var(--anasto-cyan);
 }
 
+/* Keep the mascot compact beside the brand text and preserve its aspect ratio. */
+.bd-header .navbar-brand img {
+  width: auto;
+  max-height: 2rem;
+}
+
 /* In automatic mode, match the system preference without allowing the theme's
    mode palette to replace the accessible Anasto color tokens. */
 @media (prefers-color-scheme: dark) {
