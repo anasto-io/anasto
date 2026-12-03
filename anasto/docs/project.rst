@@ -1,7 +1,7 @@
 Project status
 ==============
 
-Anasto is under development. Version ``484-0.1.0`` has not been released.
+Anasto is under development. Version ``484-0.0.0`` has not been released.
 Release-specific installation instructions and compatibility guarantees will
 be published here when they are available.
 

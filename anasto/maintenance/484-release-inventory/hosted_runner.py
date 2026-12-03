@@ -12,7 +12,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 INVENTORY = Path(__file__).with_name("inventory.json")
-SOURCE_SHA = "09ac3590b611e412bc0fccfe2df261e9d4944bde"
+SOURCE_SHA = "89d8bc7b64f2baf381b17817e1352afe86acf6d1"
 FAST_INSTALL = [
     "-B", "-V", "-T", "1C", "-DskipTests", "-Dmaven.source.skip=true",
     "-Dair.check.skip-all",
