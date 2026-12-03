@@ -209,7 +209,7 @@ jobs:
 
           sha256sum "$server_tar" "$cli_jar" core/trino-server-core/NOTICE | tee "$EVIDENCE/artifact-hashes.txt"
 
-          if ! tar -tzf "$server_tar" | grep -E 'lib/trino-web-ui-.*\.jar$' | tee "$EVIDENCE/web-ui-jars.txt" | grep -q .; then
+          if ! tar -tzf "$server_tar" | grep -E 'lib/.*trino-web-ui-.*\.jar$' | tee "$EVIDENCE/web-ui-jars.txt" | grep -q .; then
             echo "No trino-web-ui jar found in server tar lib directory" >&2
             tar -tzf "$server_tar" | grep -E 'web-ui|webapp' >&2 || true
             exit 1
