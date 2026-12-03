@@ -1,0 +1,110 @@
+name: Hosted release 484 Maven candidates
+
+on:
+  workflow_dispatch:
+    inputs:
+      pilot_cell:
+        description: "Use all credential-free nightly Maven cells, or enter one fixed inventory ID for an optional pilot"
+        required: false
+        default: all
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.repository == 'anasto-io/anasto' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        name: Validate fixed pilot ID and plan inventory cells
+        env:
+          PILOT_CELL: ${{ inputs.pilot_cell }}
+        run: |
+          python3 anasto/maintenance/484-release-inventory/hosted_runner.py plan \
+            --pilot-cell "$PILOT_CELL" >> "$GITHUB_OUTPUT"
+
+  maven-cell:
+    name: Maven ${{ matrix.cell_id }}
+    needs: plan
+    if: github.repository == 'anasto-io/anasto' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    timeout-minutes: ${{ matrix.timeout_minutes }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Checkout the fixed 484-0.1.0 candidate
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: 540b9167b32987eb1dec1b1411a24240ce2a1109
+          path: source
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify source SHA
+        working-directory: source
+        run: |
+          test "$(git rev-parse HEAD)" = "540b9167b32987eb1dec1b1411a24240ce2a1109"
+      - name: Free runner disk space for upstream large cells
+        if: matrix.cleanup_node
+        working-directory: source
+        run: .github/bin/free-disk-space.sh
+      - name: Configure upstream Docker Hub mirror
+        working-directory: source
+        run: .github/bin/configure-docker-hub-mirror.sh
+      - uses: actions/setup-java@v6.0.1
+        with:
+          distribution: temurin
+          java-version: "25.0.4+7"
+          cache: maven
+          cache-dependency-path: source/**/pom.xml
+      - name: Run exact upstream Maven install, tests, and HDFS isolated suite
+        env:
+          CELL_ID: ${{ matrix.cell_id }}
+        run: |
+          python3 anasto/maintenance/484-release-inventory/hosted_runner.py run-cell \
+            --cell-id "$CELL_ID" \
+            --workspace "$GITHUB_WORKSPACE/source" \
+            --evidence-root "$RUNNER_TEMP/484-evidence"
+      - name: Retain per-cell logs and reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: 484-maven-${{ matrix.cell_id }}
+          path: ${{ runner.temp }}/484-evidence/${{ matrix.cell_id }}
+          if-no-files-found: error
+          retention-days: 14
+
+  verify-evidence:
+    needs: [plan, maven-cell]
+    if: always() && github.repository == 'anasto-io/anasto' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download per-cell evidence
+        uses: actions/download-artifact@v7
+        with:
+          pattern: 484-maven-*
+          path: ${{ runner.temp }}/484-evidence
+      - name: Fail on missing or failed cell evidence
+        if: always()
+        env:
+          PILOT_CELL: ${{ inputs.pilot_cell }}
+          EVIDENCE_ROOT: ${{ runner.temp }}/484-evidence
+          MAVEN_JOB_RESULT: ${{ needs.maven-cell.result }}
+        run: |
+          python3 anasto/maintenance/484-release-inventory/hosted_runner.py verify \
+            --pilot-cell "$PILOT_CELL" \
+            --evidence-root "$EVIDENCE_ROOT" \
+            --job-result "$MAVEN_JOB_RESULT"
