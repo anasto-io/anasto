@@ -248,7 +248,7 @@ class InventoryValidationTest(unittest.TestCase):
         self.assertIn("workflow_dispatch:", workflow)
         self.assertNotIn("pull_request:", workflow)
         self.assertIn("github.ref == 'refs/heads/main'", workflow)
-        self.assertIn("540b9167b32987eb1dec1b1411a24240ce2a1109", workflow)
+        self.assertIn("09ac3590b611e412bc0fccfe2df261e9d4944bde", workflow)
         self.assertIn("contents: read", workflow)
         self.assertNotIn("secrets.", workflow)
         self.assertIn("25.0.4+7", workflow)
