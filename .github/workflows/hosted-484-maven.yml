@@ -61,12 +61,28 @@ jobs:
       - name: Configure upstream Docker Hub mirror
         working-directory: source
         run: .github/bin/configure-docker-hub-mirror.sh
-      - uses: actions/setup-java@v6.0.1
+      - name: Install exact Temurin 25.0.4+7
+        shell: bash
+        run: |
+          set -euo pipefail
+          jdk_archive=OpenJDK25U-jdk_x64_linux_hotspot_25.0.4_7.tar.gz
+          jdk_url="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/${jdk_archive}"
+          jdk_dir="$RUNNER_TEMP/temurin-25.0.4+7"
+          curl -fsSL --retry 5 --retry-delay 5 "$jdk_url" -o "$RUNNER_TEMP/$jdk_archive"
+          echo "e58fcdcd637b25c03ca84cbbcefc70d11efb8f4b4cbd05decc9f661769d77f94  $RUNNER_TEMP/$jdk_archive" | sha256sum --check
+          mkdir -p "$jdk_dir"
+          tar -xzf "$RUNNER_TEMP/$jdk_archive" -C "$jdk_dir" --strip-components=1
+          echo "JAVA_HOME=$jdk_dir" >> "$GITHUB_ENV"
+          echo "$jdk_dir/bin" >> "$GITHUB_PATH"
+          "$jdk_dir/bin/java" -version 2>&1 | tee "$RUNNER_TEMP/java-version.txt"
+          grep -q '25\.0\.4+7' "$RUNNER_TEMP/java-version.txt"
+      - name: Cache Maven repository
+        uses: actions/cache@v4
         with:
-          distribution: temurin
-          java-version: "25.0.4+7"
-          cache: maven
-          cache-dependency-path: source/**/pom.xml
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('source/**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
       - name: Run exact upstream Maven install, tests, and HDFS isolated suite
         env:
           CELL_ID: ${{ matrix.cell_id }}
