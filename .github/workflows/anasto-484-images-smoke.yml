@@ -147,19 +147,43 @@ jobs:
           echo "Disk after cleanup:"
           df -h /
 
-      - name: Set up tag-484 CI environment (Temurin 25.0.4)
+      - name: Set up tag-484 CI environment (Docker mirror and Maven wrapper)
         uses: ./.github/actions/setup
         with:
-          java-version: "25.0.4"
+          java-version: ""
           cache: "false"
           cleanup-node: "false"
+
+      - name: Install exact Temurin 25.0.4+7
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ matrix.arch }}" in
+            amd64) adoptium_arch=x64 ;;
+            arm64) adoptium_arch=aarch64 ;;
+            *) echo "Unsupported architecture: ${{ matrix.arch }}" >&2; exit 1 ;;
+          esac
+          jdk_url="https://api.adoptium.net/v3/binary/version/jdk-25.0.4%2B7/linux/${adoptium_arch}/jdk/hotspot/normal/eclipse?project=jdk"
+          jdk_dir="$RUNNER_TEMP/temurin-25.0.4+7"
+          curl -fsSL --retry 5 --retry-delay 5 "$jdk_url" -o "$RUNNER_TEMP/temurin-25.0.4+7.tar.gz"
+          mkdir -p "$jdk_dir"
+          tar -xzf "$RUNNER_TEMP/temurin-25.0.4+7.tar.gz" -C "$jdk_dir" --strip-components=1
+          echo "JAVA_HOME=$jdk_dir" >> "$GITHUB_ENV"
+          echo "$jdk_dir/bin" >> "$GITHUB_PATH"
+          "$jdk_dir/bin/java" -version 2>&1 | tee "$EVIDENCE/java-version.txt"
+          grep -q '25\.0\.4+7' "$EVIDENCE/java-version.txt"
+          echo "JAVA_HOME=$jdk_dir" | tee -a "$EVIDENCE/java-version.txt"
 
       - name: Verify Java, Docker, and runner architecture
         shell: bash
         run: |
           set -euo pipefail
-          java -version 2>&1 | tee "$EVIDENCE/java-version.txt"
+          java -version 2>&1 | tee -a "$EVIDENCE/java-version.txt"
           grep -q '25\.0\.4+7' "$EVIDENCE/java-version.txt"
+          case "$JAVA_HOME" in
+            *25.0.4+7*) ;;
+            *) echo "JAVA_HOME is not the exact 25.0.4+7 JDK: $JAVA_HOME" >&2; exit 1 ;;
+          esac
           echo "JAVA_HOME=${JAVA_HOME}" | tee -a "$EVIDENCE/java-version.txt"
           docker version | tee "$EVIDENCE/docker-version.txt"
           docker buildx version | tee -a "$EVIDENCE/docker-version.txt"
