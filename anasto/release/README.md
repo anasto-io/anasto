@@ -1,7 +1,7 @@
 # Anasto OCI image packaging
 
 This directory contains the downstream OCI metadata wrapper for the Anasto full
-server. It targets the Trino 484 baseline and the Anasto version `484-0.1.0`.
+server. It targets the Trino 484 baseline and the Anasto version `484-0.0.0`.
 
 The wrapper inherits the image produced by `core/docker/build.sh`. It adds OCI
 labels only, so runtime configuration, `default/etc`, `NOTICE`, the launcher,
@@ -85,7 +85,7 @@ docker build \
   --build-arg ANASTO_REVISION="$(git rev-parse HEAD)" \
   --build-arg BASE_DIGEST="${BASE_DIGEST:-unknown}" \
   -f anasto/release/Dockerfile \
-  -t anasto/trino:484-0.1.0-amd64 \
+  -t anasto/trino:484-0.0.0-amd64 \
   anasto/release
 ```
 
@@ -100,7 +100,7 @@ The labels written by the wrapper are:
 | Label | Value |
 | --- | --- |
 | `org.opencontainers.image.title` | `Anasto` |
-| `org.opencontainers.image.version` | `484-0.1.0` |
+| `org.opencontainers.image.version` | `484-0.0.0` |
 | `org.opencontainers.image.source` | `https://github.com/anasto-io/anasto` |
 | `org.opencontainers.image.revision` | candidate revision from `ANASTO_REVISION` |
 | `org.opencontainers.image.base.name` | base image reference |
@@ -115,7 +115,7 @@ Run the inherited smoke test against the wrapped image, not the base image:
 
 ```bash
 source core/docker/container-test.sh
-test_container anasto/trino:484-0.1.0-amd64 linux/amd64
+test_container anasto/trino:484-0.0.0-amd64 linux/amd64
 ```
 
 This validates `JAVA_HOME`, UTF-8 handling in `less`, container health, and a
@@ -185,7 +185,7 @@ wait_for_query() {
 docker run -d --name anasto-release-test \
   --platform linux/amd64 \
   -p 127.0.0.1:18080:8080 \
-  anasto/trino:484-0.1.0-amd64
+  anasto/trino:484-0.0.0-amd64
 
 wait_for_http http://127.0.0.1:18080/v1/info
 wait_for_query anasto-release-test
@@ -199,9 +199,9 @@ default_legacy_status=$(curl -sS --max-time 20 -o /dev/null \
 test "${default_legacy_status}" = "303"
 
 docker image inspect --format '{{.Os}}/{{.Architecture}}' \
-  anasto/trino:484-0.1.0-amd64
+  anasto/trino:484-0.0.0-amd64
 docker image inspect --format '{{json .Config.Labels}}' \
-  anasto/trino:484-0.1.0-amd64 | jq .
+  anasto/trino:484-0.0.0-amd64 | jq .
 
 docker rm -f anasto-release-test
 ```
@@ -236,7 +236,7 @@ docker run -d --name anasto-legacy-test \
   --platform linux/amd64 \
   -p 127.0.0.1:18081:8080 \
   -v "${legacy_etc}:/etc/trino:ro" \
-  anasto/trino:484-0.1.0-amd64
+  anasto/trino:484-0.0.0-amd64
 
 wait_for_http http://127.0.0.1:18081/v1/info
 wait_for_query anasto-legacy-test
@@ -268,17 +268,17 @@ the tested digests. The release registry path is `ghcr.io/anasto-io/anasto`; the
 `anasto/trino` tags used above are local test tags.
 
 Publish the per-platform images as
-`ghcr.io/anasto-io/anasto:484-0.1.0-amd64` and
-`ghcr.io/anasto-io/anasto:484-0.1.0-arm64`, then set `AMD64_DIGEST` and
+`ghcr.io/anasto-io/anasto:484-0.0.0-amd64` and
+`ghcr.io/anasto-io/anasto:484-0.0.0-arm64`, then set `AMD64_DIGEST` and
 `ARM64_DIGEST` to the tested manifest digests and assemble:
 
 ```bash
 docker buildx imagetools create \
-  -t ghcr.io/anasto-io/anasto:484-0.1.0 \
+  -t ghcr.io/anasto-io/anasto:484-0.0.0 \
   "ghcr.io/anasto-io/anasto@sha256:${AMD64_DIGEST}" \
   "ghcr.io/anasto-io/anasto@sha256:${ARM64_DIGEST}"
 
-docker buildx imagetools inspect ghcr.io/anasto-io/anasto:484-0.1.0
+docker buildx imagetools inspect ghcr.io/anasto-io/anasto:484-0.0.0
 ```
 
 Run this only as part of an approved release step. The checked-in wrapper stays

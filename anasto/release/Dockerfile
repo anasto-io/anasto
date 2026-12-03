@@ -23,7 +23,7 @@
 #     --build-arg BASE_IMAGE=anasto/trino:484-amd64 \
 #     --build-arg ANASTO_REVISION="$(git rev-parse HEAD)" \
 #     -f anasto/release/Dockerfile \
-#     -t anasto/trino:484-0.1.0-amd64 \
+#     -t anasto/trino:484-0.0.0-amd64 \
 #     anasto/release
 
 ARG BASE_IMAGE=anasto/trino:484-amd64
@@ -37,7 +37,7 @@ ARG BASE_DIGEST=unknown
 
 LABEL org.opencontainers.image.title="Anasto" \
       org.opencontainers.image.description="Anasto full server for coordinator and worker roles, upstream-compatible with Trino 484" \
-      org.opencontainers.image.version="484-0.1.0" \
+      org.opencontainers.image.version="484-0.0.0" \
       org.opencontainers.image.source="https://github.com/anasto-io/anasto" \
       org.opencontainers.image.revision="${ANASTO_REVISION}" \
       org.opencontainers.image.licenses="Apache-2.0" \
