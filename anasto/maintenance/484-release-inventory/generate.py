@@ -114,7 +114,11 @@ def generate(repo):
             if isinstance(modules, str):
                 modules = modules.split(",")
             profile = item.get("profile", "")
-            cloud = profile in cloud_profiles
+            # Redshift's fte-tests profile is included in the upstream secret-gated
+            # Redshift step even though its profile name does not contain "cloud".
+            cloud = profile in cloud_profiles or (
+                profile == "fte-tests" and "plugin/trino-redshift" in modules
+            )
             fields = {"modules": modules, "profile": profile}
             config_refs = [
                 line_ref(CONFIG, number)
@@ -128,6 +132,10 @@ def generate(repo):
                 **fields,
                 "classification": "cloud-credential-gated" if cloud else "scheduled-maven",
                 "status": "active",
+                "upstream_matrix": {
+                    key: value for key, value in item.items()
+                    if key not in {"modules", "profile", "name"}
+                },
                 "sources": config_refs + ([WORKFLOW] if cloud or not config_refs else []),
                 **({"credential_evidence": [
                     f"{WORKFLOW}#L597-L813 (test job's profile-specific secret guards and secret-backed env)"

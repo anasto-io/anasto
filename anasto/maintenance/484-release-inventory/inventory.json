@@ -17,7 +17,8 @@
       "sources": [
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -34,7 +35,10 @@
       "sources": [
         ".github/schedule-config.yml#L29"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -59,7 +63,8 @@
       "sources": [
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "cloud-credential-gated",
@@ -80,7 +85,10 @@
         ".github/schedule-config.yml#L30",
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "cloud-credential-gated",
@@ -101,7 +109,10 @@
         ".github/schedule-config.yml#L31",
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "cloud-credential-gated",
@@ -122,7 +133,10 @@
         ".github/schedule-config.yml#L32",
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -140,7 +154,8 @@
       "sources": [
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -162,7 +177,8 @@
       "sources": [
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -180,7 +196,10 @@
         ".github/schedule-config.yml#L33",
         ".github/schedule-config.yml#L36"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 60
+      }
     },
     {
       "classification": "cloud-credential-gated",
@@ -201,7 +220,13 @@
         ".github/schedule-config.yml#L36",
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "notify-channels": [
+          "C07ABNN828M"
+        ],
+        "timeout-minutes": 60
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -218,7 +243,8 @@
       "sources": [
         ".github/schedule-config.yml#L37"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -235,7 +261,8 @@
       "sources": [
         ".github/schedule-config.yml#L38"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -254,7 +281,10 @@
         ".github/schedule-config.yml#L40",
         ".github/schedule-config.yml#L41"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "cloud-credential-gated",
@@ -275,7 +305,10 @@
         ".github/schedule-config.yml#L40",
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -292,7 +325,8 @@
       "sources": [
         ".github/schedule-config.yml#L41"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -309,7 +343,10 @@
       "sources": [
         ".github/schedule-config.yml#L42"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -326,7 +363,8 @@
       "sources": [
         ".github/schedule-config.yml#L43"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -343,7 +381,8 @@
       "sources": [
         ".github/schedule-config.yml#L44"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -360,7 +399,8 @@
       "sources": [
         ".github/schedule-config.yml#L46"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "cloud-credential-gated",
@@ -381,7 +421,10 @@
         ".github/schedule-config.yml#L45",
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -399,7 +442,8 @@
         ".github/schedule-config.yml#L47",
         ".github/schedule-config.yml#L48"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "cloud-credential-gated",
@@ -420,7 +464,10 @@
         ".github/schedule-config.yml#L48",
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -439,7 +486,10 @@
         ".github/schedule-config.yml#L50",
         ".github/schedule-config.yml#L51"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -456,7 +506,8 @@
       "sources": [
         ".github/schedule-config.yml#L50"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -473,7 +524,10 @@
       "sources": [
         ".github/schedule-config.yml#L51"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 60
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -490,7 +544,8 @@
       "sources": [
         ".github/schedule-config.yml#L52"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -510,7 +565,10 @@
         ".github/schedule-config.yml#L55",
         ".github/schedule-config.yml#L56"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 60
+      }
     },
     {
       "classification": "cloud-credential-gated",
@@ -531,7 +589,10 @@
         ".github/schedule-config.yml#L54",
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -548,7 +609,10 @@
       "sources": [
         ".github/schedule-config.yml#L56"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 60
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -565,7 +629,8 @@
       "sources": [
         ".github/schedule-config.yml#L55"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -582,7 +647,8 @@
       "sources": [
         ".github/schedule-config.yml#L57"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -599,7 +665,8 @@
       "sources": [
         ".github/schedule-config.yml#L58"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -616,7 +683,8 @@
       "sources": [
         ".github/schedule-config.yml#L59"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -633,7 +701,8 @@
       "sources": [
         ".github/schedule-config.yml#L60"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -650,7 +719,8 @@
       "sources": [
         ".github/schedule-config.yml#L61"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -667,7 +737,8 @@
       "sources": [
         ".github/schedule-config.yml#L62"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -684,7 +755,8 @@
       "sources": [
         ".github/schedule-config.yml#L63"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -701,7 +773,10 @@
       "sources": [
         ".github/schedule-config.yml#L64"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 45
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -718,7 +793,8 @@
       "sources": [
         ".github/schedule-config.yml#L65"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -735,7 +811,8 @@
       "sources": [
         ".github/schedule-config.yml#L66"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -752,7 +829,8 @@
       "sources": [
         ".github/schedule-config.yml#L67"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -771,7 +849,10 @@
         ".github/schedule-config.yml#L69",
         ".github/schedule-config.yml#L70"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 60
+      }
     },
     {
       "classification": "cloud-credential-gated",
@@ -792,10 +873,16 @@
         ".github/schedule-config.yml#L69",
         ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 60
+      }
     },
     {
-      "classification": "scheduled-maven",
+      "classification": "cloud-credential-gated",
+      "credential_evidence": [
+        ".github/workflows/ci.yml#L597-L813 (test job's profile-specific secret guards and secret-backed env)"
+      ],
       "id": "maven-54c7c94a4bf2",
       "kind": "maven",
       "modules": [
@@ -807,9 +894,13 @@
         "nightly"
       ],
       "sources": [
-        ".github/schedule-config.yml#L70"
+        ".github/schedule-config.yml#L70",
+        ".github/workflows/ci.yml"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 60
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -826,7 +917,8 @@
       "sources": [
         ".github/schedule-config.yml#L71"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -843,7 +935,8 @@
       "sources": [
         ".github/schedule-config.yml#L72"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -861,7 +954,8 @@
         ".github/schedule-config.yml#L73",
         ".github/schedule-config.yml#L75"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -878,7 +972,8 @@
       "sources": [
         ".github/schedule-config.yml#L76"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -895,7 +990,8 @@
       "sources": [
         ".github/schedule-config.yml#L77"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -912,7 +1008,8 @@
       "sources": [
         ".github/schedule-config.yml#L78"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -929,7 +1026,10 @@
       "sources": [
         ".github/schedule-config.yml#L79"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 60
+      }
     },
     {
       "classification": "scheduled-maven",
@@ -946,7 +1046,8 @@
       "sources": [
         ".github/schedule-config.yml#L80"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {}
     },
     {
       "classification": "scheduled-maven",
@@ -963,7 +1064,10 @@
       "sources": [
         ".github/schedule-config.yml#L81"
       ],
-      "status": "active"
+      "status": "active",
+      "upstream_matrix": {
+        "timeout-minutes": 60
+      }
     },
     {
       "classification": "product-suite",

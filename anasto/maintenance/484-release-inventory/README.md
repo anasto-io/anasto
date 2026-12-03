@@ -39,6 +39,22 @@ entry). It denotes a candidate requiring credentials, not evidence that
 credentials exist or that the test ran. Disabled tests remain separate entries
 with `status: disabled`; they are not counted as missing.
 
+The manual hosted runner in `.github/workflows/hosted-484-maven.yml` consumes
+this manifest from trusted `main` only and checks out only the fixed candidate
+SHA `540b9167b32987eb1dec1b1411a24240ce2a1109`. Its default plan is all
+credential-free nightly Maven cells; optional `pilot_cell` is validated against
+those fixed manifest IDs. The Redshift `fte-tests` entry is also credential
+gated by the exact upstream workflow condition, despite its non-cloud profile
+name; there are 43 credential-free nightly Maven cells and 10 credential-gated
+cells. The runner follows upstream `clean install`/`test` commands and Maven
+settings without GIB, preserves the 30/45/60-minute cell timeout, and runs the
+upstream HDFS isolated-JVM test command for the HDFS cell. Each cell retains its
+Maven logs, status and Surefire XML; it fails if no non-empty executed-test
+report is produced. The final evidence check fails for missing/failed cells.
+Cloud profiles, non-Maven entries, profiles outside the nightly matrix and
+pilot-unselected cells are stated as excluded/not-run, not passes. This remains
+a Maven candidate slice, not the full hosted release gate.
+
 ## Future hosted evidence
 
 When hosted execution is integrated, attach per-entry evidence with a run URL,
