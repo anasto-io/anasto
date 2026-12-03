@@ -327,6 +327,26 @@ jobs:
             done
           }
 
+          # /v1/info answers 200 while the server is still initializing and
+          # rejects SQL with "Trino server is still initializing". Retry the
+          # CLI query until the server accepts work.
+          wait_for_query() {
+            local name=$1
+            local deadline=$((SECONDS + 300))
+            while true; do
+              if docker exec "$name" trino --execute "SELECT 1" >"$2" 2>&1 && grep -Fq '1' "$2"; then
+                cat "$2"
+                return 0
+              fi
+              if (( SECONDS >= deadline )); then
+                echo "Timed out waiting for ${name} to accept queries" >&2
+                cat "$2" >&2
+                return 1
+              fi
+              sleep 5
+            done
+          }
+
           # Current preview UI with the default container configuration.
           docker run -d --name "$current_name" --platform "$platform" \
             -p 127.0.0.1:18080:8080 "$image" >/dev/null
@@ -343,7 +363,7 @@ jobs:
           curl -fsSL --max-time 20 "http://127.0.0.1:18080/ui/static/trino.ico" -o "$EVIDENCE/ui-current-favicon.ico"
           cmp "$EVIDENCE/ui-current-favicon.ico" core/trino-web-ui/src/main/resources/webapp/public/static/trino.ico
 
-          docker exec "$current_name" trino --execute "SELECT 1" | tee "$EVIDENCE/query-current.txt"
+          wait_for_query "$current_name" "$EVIDENCE/query-current.txt"
           grep -Fq '1' "$EVIDENCE/query-current.txt"
 
           # The pinned WebUiConfig defaults legacyEnabled to false, so the
@@ -374,7 +394,7 @@ jobs:
           curl -fsSL --max-time 20 "http://127.0.0.1:18081/ui/legacy/assets/logo.png" -o "$EVIDENCE/ui-legacy-logo.png"
           cmp "$EVIDENCE/ui-legacy-logo.png" core/trino-web-ui/src/main/resources/webapp-legacy/assets/logo.png
 
-          docker exec "$legacy_name" trino --execute "SELECT 1" | tee "$EVIDENCE/query-legacy.txt"
+          wait_for_query "$legacy_name" "$EVIDENCE/query-legacy.txt"
           grep -Fq '1' "$EVIDENCE/query-legacy.txt"
 
           echo "legacy_ui_enabled=200" | tee -a "$EVIDENCE/default-legacy-status.txt"
