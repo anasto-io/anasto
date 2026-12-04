@@ -1,26 +1,34 @@
 ---
 name: Bug report 🐞
-description: Problems, bugs and issues with Trino
+description: Report a problem with Anasto
 type: Bug
 body:
   - type: markdown
     attributes:
       value: |
-        * Verify that the issue is not already reported, looking at the [currently open issues](https://github.com/trinodb/trino/issues), use the `Filter` field to narrow down your search.
-        * **Possible security vulnerabilities**: STOP here and contact `security@trino.io` instead!
+        * Check [existing Anasto issues](https://github.com/anasto-io/anasto/issues) before opening a new report.
+        * **Do not report security vulnerabilities here.** See [SECURITY.md](../SECURITY.md) for reporting guidance.
         * Do **NOT** share any sensitive information like passwords, security tokens, private URLs etc.
 
   - type: input
     attributes:
-      label: Trino version
-      description: Which Trino server version are you using?
-      placeholder: "Run `SELECT version();` on your Trino server"
+      label: Anasto version
+      description: Which Anasto version are you using? Include the full version string if available.
+      placeholder: "For example, 484-0.0.0"
     validations:
       required: true
+
+  - type: input
+    attributes:
+      label: Does this reproduce on the matching Trino baseline?
+      description: If you can test, say whether it reproduces on the corresponding upstream Trino version and include that version. Otherwise say not tested.
+      placeholder: "For example, yes on Trino 484 / no / not tested"
+    validations:
+      required: false
 
   - type: textarea
     attributes:
       label: Please describe the bug
-      description: Describe the problem, minimal steps to reproduce, expected and actual behaviors. if something fails, include the stacktrace. You can include additional files by dragging and dropping them here.
+      description: Describe the problem, minimal steps to reproduce, and expected and actual behavior. Include relevant stack traces. You can attach additional files by dragging and dropping them here.
     validations:
       required: true

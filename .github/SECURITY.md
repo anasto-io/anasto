@@ -1,10 +1,15 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
-The current release is the supported version. Security fixes are released together
-with all other fixes in each new release.
+Anasto has no published releases yet, so there are currently no released
+versions to list as supported. See [the changelog](../anasto/CHANGELOG.md) for
+release status.
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-Please report security vulnerabilities to **security@trino.io**.
+GitHub private vulnerability reporting is not currently enabled for this
+repository. Do not report vulnerabilities through public issues or pull
+requests. The maintainers should enable GitHub private vulnerability reporting
+and then update this policy with the private reporting instructions before
+directing reports here.
