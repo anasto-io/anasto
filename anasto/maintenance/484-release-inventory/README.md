@@ -41,7 +41,7 @@ with `status: disabled`; they are not counted as missing.
 
 The manual hosted runner in `.github/workflows/hosted-484-maven.yml` consumes
 this manifest from trusted `main` only and checks out only the fixed candidate
-SHA `89d8bc7b64f2baf381b17817e1352afe86acf6d1`, carrying Anasto version
+SHA `637e85abd6f6debda7bccab787e42c81c903d556`, carrying Anasto version
 `484-0.0.0`. Its default plan is all
 credential-free nightly Maven cells; optional `pilot_cell` is validated against
 those fixed manifest IDs. The Redshift `fte-tests` entry is also credential
@@ -67,7 +67,7 @@ Hub mirror as the upstream setup action does. These commands affect only the
 ephemeral hosted runner when the manual workflow is eventually dispatched.
 
 **Dispatch prerequisite:** candidate branch
-`candidate/anasto-484-0.0.0` contains the fixed candidate SHA. The workflow
+`candidate/anasto-484-0.0.0-exasol-pin-637e85a` contains the fixed candidate SHA. The workflow
 remains manual and has not been dispatched.
 
 Cloud profiles, non-Maven entries, profiles outside the nightly matrix and

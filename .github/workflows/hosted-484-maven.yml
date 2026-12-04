@@ -46,14 +46,14 @@ jobs:
       - name: Checkout the fixed 484-0.0.0 candidate
         uses: actions/checkout@v7.0.1
         with:
-          ref: 89d8bc7b64f2baf381b17817e1352afe86acf6d1
+          ref: 637e85abd6f6debda7bccab787e42c81c903d556
           path: source
           fetch-depth: 1
           persist-credentials: false
       - name: Verify source SHA
         working-directory: source
         run: |
-          test "$(git rev-parse HEAD)" = "89d8bc7b64f2baf381b17817e1352afe86acf6d1"
+          test "$(git rev-parse HEAD)" = "637e85abd6f6debda7bccab787e42c81c903d556"
       - name: Free runner disk space for upstream large cells
         if: matrix.cleanup_node
         working-directory: source
