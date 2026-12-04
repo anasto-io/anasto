@@ -7,7 +7,8 @@ name: Hosted release 484 credential-free product tests
 # It has no secrets, reads contents only, and never writes the repository.
 #
 # A push without a marker runs a single SuiteBlackHole pilot. A push whose
-# commit message contains [product-full] runs the full credential-free batch.
+# commit message contains [product-full] runs the full credential-free batch;
+# [product-suites:SuiteA,SuiteB] runs only those suites.
 
 on:
   push:
@@ -15,8 +16,8 @@ on:
       - ci/484-product-matrix-637e85a
   workflow_dispatch:
     inputs:
-      pilot_suite:
-        description: "all or one credential-free fixed inventory suite (for example SuiteBlackHole)"
+      selection:
+        description: "all, one suite, or a comma-separated suite list (for example SuiteIceberg,SuiteHiveSpark)"
         required: false
         default: all
         type: string
@@ -30,7 +31,7 @@ defaults:
 
 env:
   CANDIDATE_SHA: 637e85abd6f6debda7bccab787e42c81c903d556
-  PILOT_SUITE: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.pilot_suite || 'all') || (contains(github.event.head_commit.message || '', '[product-full]') && 'all' || 'SuiteBlackHole') }}
+  SUITE_SELECTION: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.selection || 'all') || (contains(github.event.head_commit.message || '', '[product-full]') && 'all' || 'SuiteBlackHole') }}
   MAVEN: ./mvnw
   MAVEN_ARGS: --global-settings ${{ github.workspace }}/.mvn/settings-ci.xml
   MAVEN_OPTS: -Xmx512M -XX:+ExitOnOutOfMemoryError
@@ -45,6 +46,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      selection: ${{ steps.select.outputs.selection }}
       matrix: ${{ steps.plan.outputs.matrix }}
       expected: ${{ steps.plan.outputs.expected }}
       excluded: ${{ steps.plan.outputs.excluded }}
@@ -58,8 +60,26 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
+      - name: Determine selection from dispatch input or commit message
+        id: select
+        env:
+          BASE_SELECTION: ${{ env.SUITE_SELECTION }}
+        run: |
+          selection="$BASE_SELECTION"
+          message=$(python3 -c 'import json, os; print(json.load(open(os.environ["GITHUB_EVENT_PATH"])).get("head_commit", {}).get("message", ""))')
+          if [[ "$message" =~ \[product-suites:([A-Za-z0-9,]+)\] ]]; then
+            selection="${BASH_REMATCH[1]}"
+          fi
+          if [[ "$message" == *"[product-full]"* ]]; then
+            selection=all
+          fi
+          echo "selection=$selection" >> "$GITHUB_OUTPUT"
+          echo "Selection: $selection"
+
       - name: Record inventory identity
         working-directory: control
+        env:
+          SELECTION: ${{ steps.select.outputs.selection }}
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           sha256sum anasto/maintenance/484-release-inventory/inventory.json \
@@ -69,7 +89,7 @@ jobs:
             echo "## 484 product matrix plan"
             echo "- Trigger: ${{ github.event_name }}"
             echo "- Candidate: \`$CANDIDATE_SHA\`"
-            echo "- Requested pilot/selection: $PILOT_SUITE"
+            echo "- Requested selection: \`$SELECTION\`"
             echo "- Inventory: \`$(sha256sum anasto/maintenance/484-release-inventory/inventory.json | cut -d' ' -f1)\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -77,10 +97,10 @@ jobs:
         id: plan
         working-directory: control
         env:
-          PILOT_SUITE: ${{ env.PILOT_SUITE }}
+          SELECTION: ${{ steps.select.outputs.selection }}
         run: |
           python3 anasto/maintenance/484-release-inventory/hosted_product.py plan \
-            --pilot-suite "$PILOT_SUITE" >> "$GITHUB_OUTPUT"
+            --selection "$SELECTION" >> "$GITHUB_OUTPUT"
 
       - name: Upload plan evidence
         if: always()
@@ -159,6 +179,8 @@ jobs:
           test -f "core/trino-server/target/trino-server-${version}.tar.gz"
           test -f "client/trino-cli/target/trino-cli-${version}-executable.jar"
           test -f testing/trino-product-tests/target/product-test-distribution/classpath.txt
+          test -f testing/trino-product-tests/target/iceberg-spark-runtime.jar
+          test -f testing/trino-product-tests/target/iceberg-aws-bundle.jar
           test "$(find testing/trino-product-tests/target/product-test-distribution/lib \
             -maxdepth 1 -name 'trino-product-tests-*-tests.jar' | wc -l)" -eq 1
           {
@@ -166,6 +188,8 @@ jobs:
             echo "server: core/trino-server/target/trino-server-${version}.tar.gz"
             echo "cli: client/trino-cli/target/trino-cli-${version}-executable.jar"
             echo "distribution: testing/trino-product-tests/target/product-test-distribution"
+            echo "iceberg-spark-runtime: testing/trino-product-tests/target/iceberg-spark-runtime.jar"
+            echo "iceberg-aws-bundle: testing/trino-product-tests/target/iceberg-aws-bundle.jar"
           } | tee "$RUNNER_TEMP/484-build-evidence/fixture-intent.txt"
 
       - name: Build candidate amd64 product-test image
@@ -199,7 +223,8 @@ jobs:
           name: product-test-distribution
           path: |
             testing/trino-product-tests/target/product-test-distribution
-            testing/trino-product-tests/target/downloaded-jars
+            testing/trino-product-tests/target/iceberg-spark-runtime.jar
+            testing/trino-product-tests/target/iceberg-aws-bundle.jar
           if-no-files-found: error
           retention-days: 1
 
@@ -332,13 +357,13 @@ jobs:
 
       - name: Verify expected vs executed suites
         env:
-          PILOT_SUITE: ${{ env.PILOT_SUITE }}
+          SELECTION: ${{ needs.plan.outputs.selection }}
           EXPECTED: ${{ needs.plan.outputs.expected }}
           BUILD_RESULT: ${{ needs.build.result }}
           SUITE_RESULT: ${{ needs.suite.result }}
         run: |
           python3 control/anasto/maintenance/484-release-inventory/hosted_product.py verify \
-            --pilot-suite "$PILOT_SUITE" \
+            --selection "$SELECTION" \
             --evidence-root "$RUNNER_TEMP/484-product-evidence" \
             --expected "$EXPECTED" \
             --build-result "$BUILD_RESULT" \

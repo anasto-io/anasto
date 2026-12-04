@@ -92,13 +92,25 @@ def eligible_suites(inventory):
     return eligible
 
 
-def make_plan(pilot_suite="all", inventory=None):
+def make_plan(selection="all", inventory=None):
     inventory = inventory or load_inventory()
     eligible = eligible_suites(inventory)
     by_suite = {entry["name"]: entry for entry in eligible}
-    if pilot_suite != "all" and pilot_suite not in by_suite:
-        raise ValueError(f"pilot suite is not a credential-free fixed inventory suite: {pilot_suite}")
-    selected = list(eligible) if pilot_suite == "all" else [by_suite[pilot_suite]]
+    if selection == "all":
+        selected = list(eligible)
+    else:
+        requested = [name.strip() for name in selection.split(",") if name.strip()]
+        if not requested:
+            raise ValueError("selection is empty")
+        if len(requested) != len(set(requested)):
+            raise ValueError("selection contains duplicate suites")
+        unknown = [name for name in requested if name not in by_suite]
+        if unknown:
+            raise ValueError(
+                "selection contains suites that are not credential-free fixed inventory suites: "
+                + ", ".join(unknown)
+            )
+        selected = [by_suite[name] for name in requested]
 
     exclusions = []
     selected_names = {entry["name"] for entry in selected}
@@ -113,7 +125,7 @@ def make_plan(pilot_suite="all", inventory=None):
         elif entry.get("status") != "active":
             exclusions.append({"suite": name, "reason": "not active in the product matrix"})
         else:
-            exclusions.append({"suite": name, "reason": "not selected by pilot input"})
+            exclusions.append({"suite": name, "reason": "not selected by run input"})
 
     return {
         "source_sha": SOURCE_SHA,
@@ -376,27 +388,31 @@ def verify_suite(root, suite):
     return total
 
 
-def verify_evidence(pilot_suite, evidence_root, inventory=None, expected_json="",
+def verify_evidence(selection, evidence_root, inventory=None, expected_json="",
                     job_result="success", build_result="success"):
     inventory = inventory or load_inventory()
-    plan = make_plan(pilot_suite, inventory)
+    plan = make_plan(selection, inventory)
     expected = plan["planned_suites"]
     if expected_json:
         supplied = json.loads(expected_json)
         if not isinstance(supplied, list) or supplied != expected:
             raise ValueError("workflow expected suite list disagrees with the fixed inventory plan")
     root = Path(evidence_root)
-    missing, failed, passed = [], [], []
+    missing, failed, passed, suite_failed = [], [], [], []
     skipped_by_suite = {}
     for suite in expected:
         try:
             total = verify_suite(root, suite)
         except (OSError, ValueError, TypeError) as error:
-            if not any((root / f"484-product-{suite}" / "result.json").exists()
-                       or (root / suite / "result.json").exists()
-                       or (root / "result.json").exists()):
+            has_result = any(path.exists() for path in (
+                root / f"484-product-{suite}" / "result.json",
+                root / suite / "result.json",
+                root / "result.json",
+            ))
+            if not has_result:
                 missing.append(suite)
             else:
+                suite_failed.append(suite)
                 failed.append(f"{suite}: {error}")
             continue
         passed.append(suite)
@@ -410,23 +426,24 @@ def verify_evidence(pilot_suite, evidence_root, inventory=None, expected_json=""
                  if item["reason"] == "cloud credentials required"]
     disabled_ids = [item["suite"] for item in plan["excluded"]
                     if item["reason"] == "disabled upstream"]
-    pilot_ids = [item["suite"] for item in plan["excluded"]
-                 if item["reason"] == "not selected by pilot input"]
+    unselected_ids = [item["suite"] for item in plan["excluded"]
+                      if item["reason"] == "not selected by run input"]
     other_ids = [item["suite"] for item in plan["excluded"]
                  if item["reason"] not in
-                 {"cloud credentials required", "disabled upstream", "not selected by pilot input"}]
+                 {"cloud credentials required", "disabled upstream", "not selected by run input"}]
     summary = {
         "source_sha": SOURCE_SHA,
-        "pilot_suite": pilot_suite,
+        "selection": selection,
         "expected": expected,
-        "executed": passed + [item.split(":", 1)[0] for item in failed if ":" in item],
+        "executed": passed + suite_failed,
         "passed": passed,
+        "suite_failed": suite_failed,
         "failed": failed,
         "missing": missing,
         "skipped_testcases": sum(skipped_by_suite.values()),
         "cloud_gated_excluded": cloud_ids,
         "disabled_upstream": disabled_ids,
-        "pilot_excluded": pilot_ids,
+        "unselected": unselected_ids,
         "other_excluded": other_ids,
         "build_result": build_result,
         "suite_matrix_result": job_result,
@@ -440,14 +457,14 @@ def verify_evidence(pilot_suite, evidence_root, inventory=None, expected_json=""
         f"- Source commit: `{SOURCE_SHA}`",
         f"- Inventory-planned credential-free suites: {len(expected)}",
         f"- Suites with passing evidence: {len(passed)}",
-        f"- Suites executed but failed: {len(failed)}",
+        f"- Suites executed but failed: {len(suite_failed)}",
         f"- Missing suite evidence: {len(missing)}",
         f"- Reported skipped testcases (not counted as passes): {summary['skipped_testcases']}",
         f"- Build job: {build_result}",
         f"- Suite matrix job: {job_result}",
         f"- Cloud-credential-gated suites excluded/not-run: {', '.join(cloud_ids) or 'none'}.",
         f"- Upstream-disabled suites not-run: {', '.join(disabled_ids) or 'none'}.",
-        f"- Suites excluded by pilot input: {', '.join(pilot_ids) or 'none'}.",
+        f"- Suites excluded by selection input: {', '.join(unselected_ids) or 'none'}.",
     ]
     if other_ids:
         lines.append(f"- Other inventory exclusions: {', '.join(other_ids)}.")
@@ -470,7 +487,7 @@ def main():
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     plan_parser = subparsers.add_parser("plan")
-    plan_parser.add_argument("--pilot-suite", default="all")
+    plan_parser.add_argument("--selection", default="all")
 
     run_parser = subparsers.add_parser("run-suite")
     run_parser.add_argument("--suite", required=True)
@@ -478,7 +495,7 @@ def main():
     run_parser.add_argument("--evidence-root", required=True)
 
     verify_parser = subparsers.add_parser("verify")
-    verify_parser.add_argument("--pilot-suite", default="all")
+    verify_parser.add_argument("--selection", default="all")
     verify_parser.add_argument("--evidence-root", required=True)
     verify_parser.add_argument("--expected", default="")
     verify_parser.add_argument("--job-result", default="success")
@@ -486,7 +503,7 @@ def main():
     args = parser.parse_args()
 
     if args.command == "plan":
-        plan = make_plan(args.pilot_suite)
+        plan = make_plan(args.selection)
         matrix = {
             "include": [
                 {
@@ -509,7 +526,7 @@ def main():
     if args.command == "run-suite":
         return run_suite(args.suite, args.workspace, args.evidence_root)
     return verify_evidence(
-        args.pilot_suite,
+        args.selection,
         args.evidence_root,
         expected_json=args.expected,
         job_result=args.job_result,
