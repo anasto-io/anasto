@@ -4,9 +4,9 @@ import os
 project = "Anasto"
 copyright = "2026, Anasto contributors"
 author = "Anasto contributors"
-release = "0.1.0"
+release = "484-0.0.0"
 
-extensions = []
+extensions = ["myst_parser"]
 templates_path = []
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 

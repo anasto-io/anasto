@@ -21,6 +21,7 @@ changes.
    :maxdepth: 1
 
    project
+   releases
 
 Trino 484 documentation
 ------------------------

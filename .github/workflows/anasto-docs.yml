@@ -4,10 +4,12 @@ on:
   push:
     branches: [main]
     paths:
+      - "anasto/CHANGELOG.md"
       - "anasto/docs/**"
       - ".github/workflows/anasto-docs.yml"
   pull_request:
     paths:
+      - "anasto/CHANGELOG.md"
       - "anasto/docs/**"
       - ".github/workflows/anasto-docs.yml"
   workflow_dispatch:
