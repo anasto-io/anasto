@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         * Check [existing Anasto issues](https://github.com/anasto-io/anasto/issues) before opening a new report.
-        * **Do not report security vulnerabilities here.** See [SECURITY.md](../SECURITY.md) for reporting guidance.
+        * **Do not report security vulnerabilities here.** Use the private reporting instructions in [SECURITY.md](https://github.com/anasto-io/anasto/blob/main/.github/SECURITY.md).
         * Do **NOT** share any sensitive information like passwords, security tokens, private URLs etc.
 
   - type: input

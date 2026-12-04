@@ -8,8 +8,6 @@ release status.
 
 ## Reporting a vulnerability
 
-GitHub private vulnerability reporting is not currently enabled for this
-repository. Do not report vulnerabilities through public issues or pull
-requests. The maintainers should enable GitHub private vulnerability reporting
-and then update this policy with the private reporting instructions before
-directing reports here.
+Use [GitHub's private vulnerability reporting form](https://github.com/anasto-io/anasto/security/advisories/new)
+to report a vulnerability. Do not report vulnerabilities through public issues
+or pull requests.
