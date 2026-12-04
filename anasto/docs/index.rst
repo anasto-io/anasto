@@ -22,6 +22,7 @@ changes.
 
    project
    releases
+   contributing
 
 Trino 484 documentation
 ------------------------
