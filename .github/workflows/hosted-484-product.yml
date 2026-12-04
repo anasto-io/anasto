@@ -1,0 +1,356 @@
+name: Hosted release 484 credential-free product tests
+
+# Disposable branch workflow for the exact anasto-io/anasto candidate
+# 637e85abd6f6debda7bccab787e42c81c903d556. It uses the checked-in 484
+# inventory, the exact Trino 484 product-test recipe, a single candidate-built
+# amd64 image and distribution, and the verified Temurin 25.0.4+7 archive.
+# It has no secrets, reads contents only, and never writes the repository.
+#
+# A push without a marker runs a single SuiteBlackHole pilot. A push whose
+# commit message contains [product-full] runs the full credential-free batch.
+
+on:
+  push:
+    branches:
+      - ci/484-product-matrix-637e85a
+  workflow_dispatch:
+    inputs:
+      pilot_suite:
+        description: "all or one credential-free fixed inventory suite (for example SuiteBlackHole)"
+        required: false
+        default: all
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+env:
+  CANDIDATE_SHA: 637e85abd6f6debda7bccab787e42c81c903d556
+  PILOT_SUITE: ${{ github.event_name == 'workflow_dispatch' && (github.event.inputs.pilot_suite || 'all') || (contains(github.event.head_commit.message || '', '[product-full]') && 'all' || 'SuiteBlackHole') }}
+  MAVEN: ./mvnw
+  MAVEN_ARGS: --global-settings ${{ github.workspace }}/.mvn/settings-ci.xml
+  MAVEN_OPTS: -Xmx512M -XX:+ExitOnOutOfMemoryError
+  MAVEN_INSTALL_OPTS: -Xmx3G -XX:+ExitOnOutOfMemoryError
+  MAVEN_FAST_INSTALL: -B -V -T 1C -DskipTests -Dmaven.source.skip=true -Dair.check.skip-all
+  TRINO_PRODUCT_TESTS_IMAGE: trino:for-product-tests
+  TESTCONTAINERS_PULL_PAUSE_TIMEOUT: 600
+
+jobs:
+  plan:
+    if: github.repository == 'anasto-io/anasto' && github.ref == 'refs/heads/ci/484-product-matrix-637e85a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      expected: ${{ steps.plan.outputs.expected }}
+      excluded: ${{ steps.plan.outputs.excluded }}
+    steps:
+      - name: Checkout fixed inventory and planner
+        uses: actions/checkout@v7.0.1
+        with:
+          path: control
+          sparse-checkout: |
+            anasto/maintenance/484-release-inventory
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Record inventory identity
+        working-directory: control
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          sha256sum anasto/maintenance/484-release-inventory/inventory.json \
+            anasto/maintenance/484-release-inventory/hosted_product.py \
+            | tee "$RUNNER_TEMP/inventory-sha256.txt"
+          {
+            echo "## 484 product matrix plan"
+            echo "- Trigger: ${{ github.event_name }}"
+            echo "- Candidate: \`$CANDIDATE_SHA\`"
+            echo "- Requested pilot/selection: $PILOT_SUITE"
+            echo "- Inventory: \`$(sha256sum anasto/maintenance/484-release-inventory/inventory.json | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Plan fixed inventory suites
+        id: plan
+        working-directory: control
+        env:
+          PILOT_SUITE: ${{ env.PILOT_SUITE }}
+        run: |
+          python3 anasto/maintenance/484-release-inventory/hosted_product.py plan \
+            --pilot-suite "$PILOT_SUITE" >> "$GITHUB_OUTPUT"
+
+      - name: Upload plan evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: 484-product-plan
+          path: ${{ runner.temp }}/inventory-sha256.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+  build:
+    needs: plan
+    if: github.repository == 'anasto-io/anasto' && github.ref == 'refs/heads/ci/484-product-matrix-637e85a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout exact candidate source
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: 637e85abd6f6debda7bccab787e42c81c903d556
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify exact SHA, native amd64, and clean candidate tree
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -m)" = x86_64
+          mkdir -p "$RUNNER_TEMP/484-build-evidence"
+          git status --porcelain=v1 > "$RUNNER_TEMP/484-build-evidence/source-status.txt"
+          test ! -s "$RUNNER_TEMP/484-build-evidence/source-status.txt"
+          {
+            echo "candidate_sha=$(git rev-parse HEAD)"
+            echo "runner_arch=$RUNNER_ARCH"
+            uname -a
+            df -h
+            docker version
+          } | tee "$RUNNER_TEMP/484-build-evidence/baseline.txt"
+
+      - name: Free runner disk space
+        run: .github/bin/free-disk-space.sh
+
+      - name: Configure upstream Docker Hub mirror
+        run: .github/bin/configure-docker-hub-mirror.sh
+
+      - name: Install exact Temurin 25.0.4+7
+        shell: bash
+        run: |
+          set -euo pipefail
+          jdk_archive=OpenJDK25U-jdk_x64_linux_hotspot_25.0.4_7.tar.gz
+          jdk_url="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/${jdk_archive}"
+          jdk_dir="$RUNNER_TEMP/temurin-25.0.4+7"
+          curl -fsSL --retry 5 --retry-delay 5 "$jdk_url" -o "$RUNNER_TEMP/$jdk_archive"
+          echo "e58fcdcd637b25c03ca84cbbcefc70d11efb8f4b4cbd05decc9f661769d77f94  $RUNNER_TEMP/$jdk_archive" \
+            | sha256sum --check | tee "$RUNNER_TEMP/484-build-evidence/temurin-checksum.txt"
+          mkdir -p "$jdk_dir"
+          tar -xzf "$RUNNER_TEMP/$jdk_archive" -C "$jdk_dir" --strip-components=1
+          echo "JAVA_HOME=$jdk_dir" >> "$GITHUB_ENV"
+          echo "$jdk_dir/bin" >> "$GITHUB_PATH"
+          "$jdk_dir/bin/java" -version 2>&1 | tee "$RUNNER_TEMP/484-build-evidence/java-version.txt"
+          grep -q '25\.0\.4+7' "$RUNNER_TEMP/484-build-evidence/java-version.txt"
+
+      - name: Prefer Google Maven Central for Maven wrapper
+        run: echo "MVNW_REPOURL=https://maven-central.storage-download.googleapis.com/maven2" >> "$GITHUB_ENV"
+
+      - name: Build candidate product-test distribution and server
+        run: |
+          export MAVEN_OPTS="${MAVEN_INSTALL_OPTS}"
+          $MAVEN clean install ${MAVEN_FAST_INSTALL} -P product-test-distribution \
+            -pl '!:trino-docs' 2>&1 | tee "$RUNNER_TEMP/484-build-evidence/maven-install.log"
+
+      - name: Verify candidate distribution and image inputs
+        run: |
+          version=$($MAVEN -f pom.xml --quiet help:evaluate -Dexpression=project.version -DforceStdout --raw-streams)
+          test "$version" = "484"
+          test -f "core/trino-server/target/trino-server-${version}.tar.gz"
+          test -f "client/trino-cli/target/trino-cli-${version}-executable.jar"
+          test -f testing/trino-product-tests/target/product-test-distribution/classpath.txt
+          test "$(find testing/trino-product-tests/target/product-test-distribution/lib \
+            -maxdepth 1 -name 'trino-product-tests-*-tests.jar' | wc -l)" -eq 1
+          {
+            echo "project.version=$version"
+            echo "server: core/trino-server/target/trino-server-${version}.tar.gz"
+            echo "cli: client/trino-cli/target/trino-cli-${version}-executable.jar"
+            echo "distribution: testing/trino-product-tests/target/product-test-distribution"
+          } | tee "$RUNNER_TEMP/484-build-evidence/fixture-intent.txt"
+
+      - name: Build candidate amd64 product-test image
+        run: |
+          cd core/docker
+          ./build.sh -a amd64 -t product-tests-trino -x 2>&1 \
+            | tee "$RUNNER_TEMP/484-build-evidence/trino-image-build.log"
+          cd ../..
+          version=$($MAVEN -f pom.xml --quiet help:evaluate -Dexpression=project.version -DforceStdout --raw-streams)
+          test "$version" = "484"
+          docker image inspect "product-tests-trino:${version}-amd64" \
+            | tee "$RUNNER_TEMP/484-build-evidence/trino-image-inspect.json"
+          test "$(docker image inspect --format '{{.Architecture}}' "product-tests-trino:${version}-amd64")" = amd64
+          docker save "product-tests-trino:${version}-amd64" | gzip > product-tests-trino-image.tar.gz
+          sha256sum product-tests-trino-image.tar.gz \
+            | tee "$RUNNER_TEMP/484-build-evidence/product-tests-trino-image.tar.gz.sha256"
+
+      - name: Upload candidate image and CLI
+        uses: actions/upload-artifact@v7
+        with:
+          name: product-tests-image-cli
+          path: |
+            product-tests-trino-image.tar.gz
+            client/trino-cli/target/trino-cli-484-executable.jar
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload candidate product-test distribution
+        uses: actions/upload-artifact@v7
+        with:
+          name: product-test-distribution
+          path: |
+            testing/trino-product-tests/target/product-test-distribution
+            testing/trino-product-tests/target/downloaded-jars
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Upload build evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: 484-build-evidence
+          path: ${{ runner.temp }}/484-build-evidence
+          if-no-files-found: warn
+          retention-days: 14
+
+  suite:
+    name: Product ${{ matrix.suite }}
+    needs: [plan, build]
+    if: github.repository == 'anasto-io/anasto' && github.ref == 'refs/heads/ci/484-product-matrix-637e85a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Checkout exact candidate source
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: 637e85abd6f6debda7bccab787e42c81c903d556
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify exact SHA, native amd64, and clean candidate tree
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$RUNNER_ARCH" = X64
+          test "$(uname -m)" = x86_64
+          git status --porcelain=v1 > "$RUNNER_TEMP/source-status.txt"
+          test ! -s "$RUNNER_TEMP/source-status.txt"
+
+      - name: Checkout fixed inventory runner
+        uses: actions/checkout@v7.0.1
+        with:
+          path: control
+          sparse-checkout: |
+            anasto/maintenance/484-release-inventory
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Free runner disk space
+        run: .github/bin/free-disk-space.sh
+
+      - name: Configure upstream Docker Hub mirror
+        run: .github/bin/configure-docker-hub-mirror.sh
+
+      - name: Install exact Temurin 25.0.4+7
+        shell: bash
+        run: |
+          set -euo pipefail
+          jdk_archive=OpenJDK25U-jdk_x64_linux_hotspot_25.0.4_7.tar.gz
+          jdk_url="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.4%2B7/${jdk_archive}"
+          jdk_dir="$RUNNER_TEMP/temurin-25.0.4+7"
+          curl -fsSL --retry 5 --retry-delay 5 "$jdk_url" -o "$RUNNER_TEMP/$jdk_archive"
+          echo "e58fcdcd637b25c03ca84cbbcefc70d11efb8f4b4cbd05decc9f661769d77f94  $RUNNER_TEMP/$jdk_archive" \
+            | sha256sum --check
+          mkdir -p "$jdk_dir"
+          tar -xzf "$RUNNER_TEMP/$jdk_archive" -C "$jdk_dir" --strip-components=1
+          echo "JAVA_HOME=$jdk_dir" >> "$GITHUB_ENV"
+          echo "$jdk_dir/bin" >> "$GITHUB_PATH"
+          "$jdk_dir/bin/java" -version 2>&1 | grep -q '25\.0\.4+7'
+
+      - name: Download candidate image and CLI
+        uses: actions/download-artifact@v7
+        with:
+          name: product-tests-image-cli
+
+      - name: Download candidate product-test distribution
+        uses: actions/download-artifact@v7
+        with:
+          name: product-test-distribution
+          path: testing/trino-product-tests/target
+
+      - name: Load candidate amd64 product-test image
+        run: |
+          test -f product-tests-trino-image.tar.gz
+          image=$(gzip -dc product-tests-trino-image.tar.gz | docker load | sed -n 's/^Loaded image: //p')
+          test -n "$image"
+          docker tag "$image" "$TRINO_PRODUCT_TESTS_IMAGE"
+          test "$(docker image inspect --format '{{.Architecture}}' "$TRINO_PRODUCT_TESTS_IMAGE")" = amd64
+          docker image inspect "$TRINO_PRODUCT_TESTS_IMAGE" \
+            > "$RUNNER_TEMP/product-test-image-inspect.json"
+
+      - name: Run fixed inventory suite
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          python3 control/anasto/maintenance/484-release-inventory/hosted_product.py run-suite \
+            --suite "$SUITE" \
+            --workspace "$GITHUB_WORKSPACE" \
+            --evidence-root "$RUNNER_TEMP/484-product-evidence"
+
+      - name: Upload per-suite evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: 484-product-${{ matrix.suite }}
+          path: ${{ runner.temp }}/484-product-evidence/${{ matrix.suite }}
+          if-no-files-found: warn
+          retention-days: 7
+
+  verify:
+    needs: [plan, build, suite]
+    if: always() && github.repository == 'anasto-io/anasto' && github.ref == 'refs/heads/ci/484-product-matrix-637e85a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout fixed inventory verifier
+        uses: actions/checkout@v7.0.1
+        with:
+          path: control
+          sparse-checkout: |
+            anasto/maintenance/484-release-inventory
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Download all per-suite evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          pattern: 484-product-*
+          path: ${{ runner.temp }}/484-product-evidence
+
+      - name: Verify expected vs executed suites
+        env:
+          PILOT_SUITE: ${{ env.PILOT_SUITE }}
+          EXPECTED: ${{ needs.plan.outputs.expected }}
+          BUILD_RESULT: ${{ needs.build.result }}
+          SUITE_RESULT: ${{ needs.suite.result }}
+        run: |
+          python3 control/anasto/maintenance/484-release-inventory/hosted_product.py verify \
+            --pilot-suite "$PILOT_SUITE" \
+            --evidence-root "$RUNNER_TEMP/484-product-evidence" \
+            --expected "$EXPECTED" \
+            --build-result "$BUILD_RESULT" \
+            --job-result "$SUITE_RESULT"
+
+      - name: Upload verification summary
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: 484-product-verification
+          path: |
+            ${{ runner.temp }}/484-product-evidence/summary.json
+            ${{ runner.temp }}/484-product-evidence/summary.md
+          if-no-files-found: warn
+          retention-days: 14
