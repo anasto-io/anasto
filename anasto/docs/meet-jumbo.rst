@@ -2,7 +2,7 @@ Meet Jumbo
 ==========
 
 Anasto's orangutan mascot is named Jumbo, after August Gaul's 1895 bronze
-portrait of an orangutan. Gaul made the portrait after seeing an orangutan at
+portrait. The Liebieghaus identifies its subject as Jumbo, an orangutan from
 the Leipzig Circus. The sculpture is held by the Museum der bildenden Künste
 Leipzig.
 
@@ -15,10 +15,12 @@ See the Liebieghaus
 
 The original sculpture and a photograph of it are distinct works with distinct
 rights. In Germany, the sculpture's copyright term has expired under the
-ordinary life-plus-70-year term in sections 64 and 69 of the German Copyright
-Act (Urheberrechtsgesetz): Gaul died in 1921, and the term ran through 1991.
-This is a statement about the sculpture's term under German law, not a claim
-about its status in every country.
+ordinary life-plus-70-year term in
+`section 64 <https://www.gesetze-im-internet.de/urhg/__64.html>`_ and
+`section 69 <https://www.gesetze-im-internet.de/urhg/__69.html>`_ of the
+German Copyright Act (Urheberrechtsgesetz): Gaul died in 1921, and the term
+ran through 1991. This is a statement about the sculpture's term under German
+law, not a claim about its status in every country.
 
 The photograph by Dr. Thomas Liptak is separately licensed under
 `CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0/>`_. The photo
