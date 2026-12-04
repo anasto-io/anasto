@@ -57,6 +57,7 @@ jobs:
           path: control
           sparse-checkout: |
             anasto/maintenance/484-release-inventory
+            .github/workflows/hosted-484-product.yml
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
@@ -92,6 +93,10 @@ jobs:
             echo "- Requested selection: \`$SELECTION\`"
             echo "- Inventory: \`$(sha256sum anasto/maintenance/484-release-inventory/inventory.json | cut -d' ' -f1)\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test product artifact and failure-evidence checks
+        working-directory: control/anasto/maintenance/484-release-inventory
+        run: python3 -m unittest -v test_hosted_product
 
       - name: Plan fixed inventory suites
         id: plan

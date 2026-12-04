@@ -183,21 +183,34 @@ def verify_candidate(workspace):
     return workspace
 
 
-def suite_command(workspace, suite):
-    distribution = workspace / "testing/trino-product-tests/target/product-test-distribution"
+def verify_product_test_artifacts(workspace):
+    """Check every candidate artifact needed by the product suite runner."""
+    target = Path(workspace) / "testing/trino-product-tests/target"
+    distribution = target / "product-test-distribution"
     classpath_file = distribution / "classpath.txt"
     if not classpath_file.is_file():
         raise ValueError(f"product-test distribution classpath is missing: {classpath_file}")
     test_jars = sorted((distribution / "lib").glob("trino-product-tests-*-tests.jar"))
     if len(test_jars) != 1:
         raise ValueError(f"expected one product-test test jar, found {len(test_jars)}")
-    cli_jar = workspace / "client/trino-cli/target/trino-cli-484-executable.jar"
+    cli_jar = Path(workspace) / "client/trino-cli/target/trino-cli-484-executable.jar"
     if not cli_jar.is_file():
         raise ValueError(f"candidate CLI executable is missing: {cli_jar}")
+    for jar_name in ("iceberg-spark-runtime.jar", "iceberg-aws-bundle.jar"):
+        jar = target / jar_name
+        if not jar.is_file():
+            raise ValueError(f"candidate product-test artifact is missing: {jar}")
+    if not classpath_file.read_text(encoding="utf-8").strip():
+        raise ValueError("product-test distribution classpath is empty")
+    return distribution
+
+
+def suite_command(workspace, suite):
+    distribution = verify_product_test_artifacts(workspace)
+    classpath_file = distribution / "classpath.txt"
+    test_jars = sorted((distribution / "lib").glob("trino-product-tests-*-tests.jar"))
     raw_classpath = classpath_file.read_text(encoding="utf-8").strip()
     entries = [entry for entry in raw_classpath.split(":") if entry]
-    if not entries:
-        raise ValueError("product-test distribution classpath is empty")
     classpath = ":".join(
         str(distribution / entry) if not Path(entry).is_absolute() else entry
         for entry in entries
