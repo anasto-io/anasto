@@ -23,10 +23,12 @@ run. Report skipped, unavailable, or missing tests explicitly; they are not
 passes and do not demonstrate full completion. A result from another commit
 does not establish validation of the pull request head.
 
-Running cloud E2E tests from a contributor's local environment or own fork,
-using contributor-funded, non-production resources and supplying the same
-complete suite and evidence, is intended but is not yet available. Do not
-interpret this as an exception to the required full-suite evidence.
+Contributors may run the inherited tests independently, including from a local
+environment or their own fork, using contributor-funded, non-production
+resources and credentials. Anasto does not yet provide a documented shared
+runner or setup for doing so. Any such run must still complete the full
+required suite and provide the same exact-head evidence; this does not create
+an exception to the evidence requirement.
 
 Protected Anasto credentials are for trusted release runs only. Never put
 credentials in chat or Git, and do not expose them to fork pull requests.
@@ -36,10 +38,6 @@ credentials.
 Upstream references
 -------------------
 
-The inherited repository ``.github/CONTRIBUTING.md`` contains Trino's
-contribution process and CLA statement. It is an upstream artifact; Anasto
-does not require contributors to sign a Trino CLA. Do not conflate that
-inherited file with Anasto policy. The proposed change in `PR #19
-<https://github.com/anasto-io/anasto/pull/19>`_ is a draft and has not been
-merged, so it does not change the current files or adopt a new policy. See the
-linked Trino process for upstream contribution details.
+The Trino CLA applies when contributing to Trino upstream, not when
+contributing to Anasto. See the linked Trino process for upstream contribution
+details.
