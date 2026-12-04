@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: mirror-upstream
@@ -18,12 +18,38 @@ jobs:
     steps:
       - name: Point vendor/trino at trinodb/trino master
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.MIRROR_TOKEN }}
         run: |
           set -euo pipefail
-          sha=$(git ls-remote https://github.com/trinodb/trino.git refs/heads/master | cut -f1)
-          test -n "$sha"
-          echo "trinodb/trino master = $sha"
-          gh api --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads%2Fvendor%2Ftrino" -f sha="$sha" -F force=false \
-            || gh api --method POST "repos/${GITHUB_REPOSITORY}/git/refs" -f ref="refs/heads/vendor/trino" -f sha="$sha"
-          gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads%2Fvendor%2Ftrino" --jq '"vendor/trino = " + .object.sha'
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::error::MIRROR_TOKEN is not configured; cannot update vendor/trino."
+            exit 1
+          fi
+
+          upstream_sha=$(git ls-remote https://github.com/trinodb/trino.git refs/heads/master | cut -f1)
+          if [[ ! "$upstream_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not resolve a valid trinodb/trino master SHA."
+            exit 1
+          fi
+          echo "Resolved trinodb/trino master = $upstream_sha"
+
+          ref="repos/${GITHUB_REPOSITORY}/git/ref/heads%2Fvendor%2Ftrino"
+          before_sha=$(gh api "$ref" --jq '.object.sha')
+          if [[ ! "$before_sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::vendor/trino does not resolve to a valid SHA; the mirror ref must already exist."
+            exit 1
+          fi
+          echo "vendor/trino before update = $before_sha"
+
+          if [[ "$before_sha" == "$upstream_sha" ]]; then
+            echo "vendor/trino already matches upstream; skipping update (this run does not test write access)."
+          else
+            gh api --method PATCH "$ref" -f sha="$upstream_sha" -F force=false
+          fi
+
+          after_sha=$(gh api "$ref" --jq '.object.sha')
+          echo "vendor/trino after update = $after_sha"
+          if [[ "$after_sha" != "$upstream_sha" ]]; then
+            echo "::error::vendor/trino SHA does not match resolved trinodb/trino master."
+            exit 1
+          fi
