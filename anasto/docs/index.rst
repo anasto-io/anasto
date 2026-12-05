@@ -22,6 +22,7 @@ changes.
 
    project
    releases
+   meet-jumbo
    contributing
 
 Trino 484 documentation
