@@ -1,7 +1,7 @@
 Anasto
 ======
 
-.. image:: _static/images/jumbo-diving-suit.jpeg
+.. image:: _static/images/jumbo-diving-suit.png
    :alt: Jumbo, Anasto's orangutan mascot, wearing a diving suit
    :class: anasto-home-mascot
 
