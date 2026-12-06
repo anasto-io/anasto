@@ -3,7 +3,7 @@ Meet Jumbo
 
 .. image:: _static/images/jumbo.png
    :alt: Stylized portrait of Jumbo, Anasto's orangutan mascot
-   :class: anasto-page-mascot
+   :class: anasto-page-mascot dark-light
 
 Anasto's mascot takes its name and inspiration from a bronze portrait that the
 German sculptor August Gaul made in 1895. The portrait shows Jumbo, a real

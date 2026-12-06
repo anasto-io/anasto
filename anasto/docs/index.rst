@@ -3,7 +3,7 @@ Anasto
 
 .. image:: _static/images/jumbo-diving-suit.png
    :alt: Jumbo, Anasto's orangutan mascot, wearing a diving suit
-   :class: anasto-home-mascot
+   :class: anasto-home-mascot dark-light
 
 Anasto is a pioneer fork of Trino, an open-source distributed SQL query engine.
 Our goal is to remain 100% compatible with Trino so that new features can be
