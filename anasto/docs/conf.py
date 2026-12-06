@@ -7,8 +7,8 @@ author = "Anasto contributors"
 release = "484-0.0.0"
 
 extensions = ["myst_parser"]
-templates_path = []
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+templates_path = ["_templates"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "AGENTS.md"]
 
 html_theme = "pydata_sphinx_theme"
 html_title = "Anasto"
@@ -21,6 +21,8 @@ html_baseurl = os.environ.get(
 )
 html_static_path = ["_static"]
 html_css_files = ["anasto.css"]
+# Hide the generated view-source link without disabling any repository edit links.
+html_show_sourcelink = False
 html_theme_options = {
     "logo": {"text": "Anasto"},
     "show_nav_level": 2,
@@ -38,7 +40,8 @@ html_theme_options = {
     ],
 }
 html_sidebars = {
-    "**": ["sidebar-nav-bs"],
+    "documentation": ["documentation-nav.html"],
+    "**": [],
 }
 html_context = {
     "default_mode": "auto",

@@ -1,33 +1,34 @@
 Meet Jumbo
 ==========
 
-Anasto's orangutan mascot is named Jumbo, after August Gaul's 1895 bronze
-portrait. The Liebieghaus identifies its subject as Jumbo, an orangutan from
-the Leipzig Circus. The sculpture is held by the Museum der bildenden Künste
-Leipzig.
+.. image:: _static/images/jumbo.png
+   :alt: Stylized portrait of Jumbo, Anasto's orangutan mascot
+   :class: anasto-page-mascot
 
-The Liebieghaus Skulpturensammlung describes Gaul as freeing animal subjects
-from centuries-old symbolism. Rather than treating animals as symbols, his
-sculpture presents them as individual, living beings. The museum's exhibition
-places the portrait of Jumbo in dialogue with a portrait of Marcus Aurelius.
-See the Liebieghaus
+Anasto's mascot takes its name and inspiration from a bronze portrait that the
+German sculptor August Gaul made in 1895. The portrait shows Jumbo, a real
+orangutan from the Leipzig Circus. The bronze is held by the Museum der
+bildenden Künste Leipzig.
+
+The Liebieghaus museum describes Gaul as portraying animals as individuals
+rather than as symbols. In its exhibition, the museum paired the portrait of
+Jumbo with one of the Roman emperor Marcus Aurelius. See the Liebieghaus
 `exhibition press release <https://newsroom.liebieghaus.de/en/content/animals-are-only-human-too-sculptures-august-gaul>`_.
 
-The original sculpture and a photograph of it are distinct works with distinct
-rights. In Germany, the sculpture's copyright term has expired under the
-ordinary life-plus-70-year term in
+Artwork and credits
+-------------------
+
+**Original sculpture.** Gaul died in 1921. Under
 `section 64 <https://www.gesetze-im-internet.de/urhg/__64.html>`_ and
-`section 69 <https://www.gesetze-im-internet.de/urhg/__69.html>`_ of the
-German Copyright Act (Urheberrechtsgesetz): Gaul died in 1921, and the term
-ran through 1991. This is a statement about the sculpture's term under German
-law, not a claim about its status in every country.
+`section 69 <https://www.gesetze-im-internet.de/urhg/__69.html>`_ of Germany's
+Copyright Act, the ordinary term ended in 1991, and the sculpture is in the
+public domain in Germany. This makes no claims about other jurisdictions.
 
-The photograph by Dr. Thomas Liptak is separately licensed under
-`CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0/>`_. The photo
-is not included on this page; see the
-`Wikimedia Commons file page <https://commons.wikimedia.org/wiki/File:August_Gaul_-_Portr%C3%A4t_des_Orang-Utan_%27Jumbo%27_(1895).jpg>`_
-for the photograph and its license terms.
+**Photograph.** Dr. Thomas Liptak's photo is available on
+`Wikimedia Commons <https://commons.wikimedia.org/wiki/File:August_Gaul_-_Portr%C3%A4t_des_Orang-Utan_%27Jumbo%27_(1895).jpg>`_
+under `CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0/>`_. The
+photo is not embedded on this page.
 
-Jumbo, Anasto's mascot, is a project-created character inspired by the
-sculpture. The sculpture's copyright term and the separate photo license do
-not change the licensing of Anasto's mascot or other project-created assets.
+**Anasto mascot.** The illustration at the top is Anasto's own adaptation. The
+sculpture's copyright status and the photo's license do not determine the terms
+for reusing the mascot.

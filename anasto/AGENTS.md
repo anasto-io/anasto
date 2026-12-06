@@ -11,6 +11,10 @@
   with `git show origin/main:anasto/AGENTS.md` without switching baselines. If it is absent
   there too, report that it is missing.
 
+## Scoped guides
+
+- Work under `anasto/docs/` also follows [`docs/AGENTS.md`](docs/AGENTS.md).
+
 ## Anasto documentation
 
 Write Anasto-specific content and deviations in `anasto/docs/`. For unchanged reference material,

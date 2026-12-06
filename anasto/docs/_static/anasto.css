@@ -120,3 +120,11 @@ html[data-theme="dark"] {
   height: auto;
   margin: 0 auto 1.5rem;
 }
+
+/* Give the Meet Jumbo page a small responsive portrait below its heading. */
+.bd-content img.anasto-page-mascot {
+  display: block;
+  width: min(100%, 16rem);
+  height: auto;
+  margin: 0 auto 1.5rem;
+}
