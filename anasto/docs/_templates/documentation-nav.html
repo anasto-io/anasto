@@ -1,0 +1,26 @@
+{# Documentation-only sidebar. The three section links mirror the page headings;
+   the five upstream links come from the page's own toctree, so the body and
+   sidebar share one URL source. #}
+{% set show_nav_level = meta['html_theme.show_nav_level'] if (meta is defined and meta is not none and 'html_theme.show_nav_level' in meta) else theme_show_nav_level %}
+<nav class="bd-docs-nav bd-links"
+     aria-label="{{ _('Documentation Navigation') }}">
+  <p class="bd-links__title" role="heading" aria-level="1">{{ _("Documentation Navigation") }}</p>
+  <div class="bd-toc-item navbar-nav">
+    <ul class="nav bd-sidenav">
+      <li class="toctree-l1"><a class="reference internal" href="#general">General</a></li>
+      <li class="toctree-l1"><a class="reference internal" href="#anasto-documentation">Anasto documentation</a></li>
+      <li class="toctree-l1">
+        <a class="reference internal" href="#trino-documentation">Trino documentation</a>
+        {{- generate_toctree_html(
+          "sidebar",
+          show_nav_level=show_nav_level | int,
+          maxdepth=theme_navigation_depth | int,
+          collapse=theme_collapse_navigation | tobool,
+          includehidden=theme_sidebar_includehidden | tobool,
+          titles_only=True
+          )
+        -}}
+      </li>
+    </ul>
+  </div>
+</nav>

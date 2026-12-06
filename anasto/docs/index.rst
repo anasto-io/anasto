@@ -5,33 +5,22 @@ Anasto
    :alt: Jumbo, Anasto's orangutan mascot, wearing a diving suit
    :class: anasto-home-mascot
 
-Anasto is a Trino-based SQL query engine project. The ``484-0.0.0`` release
-has not been published yet; this site is an early documentation entry point,
-not a release download or installation guide.
+Anasto is a pioneer fork of Trino, an open-source distributed SQL query engine.
+Our goal is to remain 100% compatible with Trino so that new features can be
+contributed upstream when it makes sense.
 
-Getting started
----------------
-
-Anasto's implementation is based on Trino. Until Anasto publishes its own
-release-specific guides, use the matching Trino 484 documentation for general
-topics. Those guides describe Trino and may not describe Anasto-specific
-changes.
+The ``484-0.0.0`` release has not been published yet. This site is an early
+documentation entry point, not a release download or installation guide. See
+:doc:`releases` for release status and :doc:`documentation` for the upstream
+Trino 484 reference links.
 
 .. toctree::
    :maxdepth: 1
 
-   project
    releases
-   meet-jumbo
+   documentation
    contributing
-
-Trino 484 documentation
-------------------------
-
-* `Installation <https://trino.io/docs/484/installation.html>`_
-* `Connectors <https://trino.io/docs/484/connector.html>`_
-* `SQL language <https://trino.io/docs/484/language.html>`_
-* `Administration <https://trino.io/docs/484/admin.html>`_
+   meet-jumbo
 
 Anasto acknowledges the Trino Software Foundation and the upstream Trino
 project. See the `Trino project <https://trino.io/>`_ for upstream information.
