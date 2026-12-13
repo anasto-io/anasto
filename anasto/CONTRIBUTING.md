@@ -16,23 +16,29 @@ requirements below.
 
 Open pull requests as **Draft** while work or validation is in progress. Mark a
 pull request **Ready for review** only when the change is genuinely ready and
-all required tests have passed.
+all applicable required checks and tests have passed. Follow the repository's review
+and approval requirements before merging.
 
-Before a change can be considered, provide reproducible evidence that the full
-required end-to-end (E2E) test suite completed successfully against the exact
-commit at the pull request head. Link the run and its results in the pull
-request, including the tested commit and enough details to reproduce the run.
+Full end-to-end (E2E) testing is not required for pull requests until Anasto
+has successfully forked all Trino 484 code and tests. All other required
+checks, tests, reviews, and approvals still apply.
 
-Report skipped, unavailable, or missing tests explicitly. They are not passes
-and do not demonstrate full completion. A result from another commit does not
-establish validation of the pull request head.
+Once that milestone is reached, pull requests must include reproducible
+evidence that the full required E2E suite passed on the exact pull request head.
+Link the run and results and include the tested commit and enough detail to
+reproduce the run.
+
+Report what ran and explicitly identify skipped, unavailable, or missing tests.
+Skipped tests are not passes, and partial or inherited test runs do not count
+as full E2E. Results from another commit do not validate the pull request head.
 
 Contributors may run the inherited tests independently, including from a local
 environment or their own fork, using contributor-funded, non-production
 resources and credentials. Anasto does not yet provide a documented shared
-runner or setup for doing so. Any such run must still complete the full required
-suite and provide the same exact-head evidence; this does not create an
-exception to the evidence requirement.
+runner or setup for doing so. Report the actual scope and result of any
+independent run. Once the full E2E requirement resumes, an independent run must
+complete the full required suite on the exact pull request head and provide
+the same reproducible evidence to satisfy it.
 
 Protected Anasto credentials are for trusted release runs only. Never put
 credentials in chat or Git, and do not expose them to fork pull requests.
@@ -42,9 +48,9 @@ credentials.
 ## Testing evidence
 
 > **Incomplete.** The authoritative Anasto E2E suite, its scope, and its pass
-> criteria are not documented yet. This section records the evidence a pull
-> request must carry; it does not define the suite. Until the suite is defined,
-> do not treat an inherited or partial workload as a qualifying full run.
+> criteria are not documented yet. This section describes the evidence to
+> provide for test runs; it does not define the suite. An inherited or
+> partial workload does not qualify as a full run.
 
 ### Authoritative suite and scope
 
@@ -59,8 +65,8 @@ Exact setup for the authoritative suite is not documented yet. Record enough
 environment detail for someone else to repeat the run: operating system, JDK
 version, image digests, and the full commands used.
 
-Prove that the build under test came from the exact pull request head, starting
-from a clean checkout:
+For any claim that a run validates the exact pull request head, show that the
+build under test came from a clean checkout of that commit:
 
 ```sh
 git rev-parse HEAD        # must equal the pull request head commit
@@ -88,11 +94,13 @@ request head.
 
 ### Evidence format and cloud runner
 
-Include the following in the pull request description or a linked artifact:
+For test runs, include the following in the pull request description or a linked
+artifact. If full E2E was not run during the suspension, say so explicitly and
+report any other runs and skips separately:
 
 ```text
 Tested commit:      <full 40-character SHA>
-Suite and scope:    <what ran; the authoritative suite is not defined yet>
+Suite and scope:    <what actually ran>
 Environment:        <OS, JDK, image digest>
 Commands run:       <exact commands>
 Result link:        <run URL or retained logs>

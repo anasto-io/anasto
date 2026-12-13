@@ -1,33 +1,47 @@
 # Anasto contributor guide
 
-## Before work
+- Read the [root guide](../AGENTS.md). Verify the repository root, ref, and target paths before
+  editing; use repository-relative paths.
+- If this guide is missing at a historical baseline, read the verified `origin/main` copy with
+  `git show origin/main:anasto/AGENTS.md` without switching baselines. Report if absent there too.
+- Follow [`CONTRIBUTING.md`](CONTRIBUTING.md) for PR readiness and test evidence. Full E2E
+  is not required until Anasto has successfully forked all Trino 484 code and tests.
+  Other required checks and reviews still apply. After that milestone, require full E2E
+  evidence on the exact PR head; smoke tests do not replace it.
+- Follow [`docs/AGENTS.md`](docs/AGENTS.md) under `anasto/docs/`. Upstream `docs/` is not
+  published on the Anasto site; leave it unchanged unless an upstream docs edit is explicitly requested.
 
-- Read both this file and the [root `AGENTS.md`](../AGENTS.md) before starting Anasto work.
-- Verify the repository root, current ref, and exact paths before editing.
-- Use repository-relative paths: Anasto docs are in `anasto/docs/`; top-level `docs/` is
-  Trino's upstream Maven documentation tree. Keep top-level `docs/` unchanged; it is not
-  published on the Anasto site.
-- If this guide is absent at a historical baseline, inspect the verified `origin/main` copy
-  with `git show origin/main:anasto/AGENTS.md` without switching baselines. If it is absent
-  there too, report that it is missing.
+## Working with subagents
 
-## Scoped guides
+The primary agent owns architecture, scopes delegated work, and is the sole editor of
+applicable `AGENTS.md` files. It delegates all other edits, builds, and tests. Subagents
+report what they verified on the exact revision and flag gaps. The primary agent reviews
+the evidence before advancing.
 
-- Work under `anasto/docs/` also follows [`docs/AGENTS.md`](docs/AGENTS.md).
+## Branches and pull requests
 
-## Anasto documentation
+Work from a local checkout and keep local `main` up to date with `origin/main`.
+Keep related changes on one working branch and prefer one cohesive PR over a series
+of small PRs. Push the working branch to `origin` regularly so its progress is
+available for review. Follow the repository's checks and approval requirements when
+landing on `main`.
 
-Write Anasto-specific content and deviations in `anasto/docs/`. For unchanged reference material,
-link to the [upstream Trino documentation](https://trino.io/docs/) and select the version matching
-the upstream baseline (currently 484).
+## Upstream upgrades
 
-For documentation changes, verify that the diff leaves top-level `docs/` untouched, then run
-the strict Sphinx build from the repository root:
+When Trino publishes a new release, rebase Anasto's downstream changes onto that release.
+Keep this rebase in mind when designing and reviewing changes: prefer a small fork delta
+and focused patches that can be replayed and tested independently on the next Trino release.
+Prepare the rebase on a working branch; rewriting shared history requires explicit
+maintainer approval.
 
-```sh
-sphinx-build -W --keep-going -b html anasto/docs _site
-```
+Before advancing Trino, consult `anasto/maintenance/upstream-upgrade-checklist.md`; create it
+if missing and update it when recurring checks change. Use the
+[`vendor/trino` mirror](../.github/workflows/anasto-mirror-upstream.yml), not Anasto `main`, as
+upstream input. Pin the upstream tag and commit, review downstream patches, and record decisions
+and test evidence in the upgrade PR.
 
-The [Anasto documentation workflow](../.github/workflows/anasto-docs.yml) runs this strict build
-on pull requests, pushes to `main`, and manual dispatches. It publishes generated HTML through
-GitHub Pages at anasto.io only for trusted runs on `main`.
+## Releases
+
+Only a human maintainer may tag, create, and publish an Anasto software release, manually and
+after reviewing the evidence. Agents may prepare and test candidates and draft notes, but
+must not automate release creation. Candidate CI and documentation deployments are separate.
