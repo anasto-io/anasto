@@ -1,0 +1,468 @@
+name: anasto-484-images-smoke
+
+# One-off hosted build and smoke test for the exact Anasto 484 image candidate.
+#
+# Candidate: 3a80f7ca6a05d47db34b239245873a545131b883
+#   - parent bf743dd34b293206be3ec2ee029cde44436d70c8 (branded Web UI)
+#   - base   e2d50bb733e193607c44be84ad80ce2430ba1d01 (tag 484)
+#
+# This workflow:
+# - checks out the candidate by exact full SHA and verifies its ancestry/scope;
+# - builds the full Maven reactor except docs with -DskipTests (packaging only);
+# - proves the built server tar contains the branded Web UI, so no unbranded
+#   release artifact is used;
+# - builds one native per-architecture base image with tag-484
+#   core/docker/build.sh from those locally built artifacts;
+# - wraps it with anasto/release/Dockerfile and tests the FINAL wrapped image
+#   with the inherited core/docker/container-test.sh plus branded UI checks.
+#
+# It does not publish, push, tag, sign, or release any image. There are no
+# secrets and no write permissions. The runner-local images disappear with the
+# runner.
+#
+# The workflow is manual-only: it ran once from this one-off CI branch via a
+# temporary push trigger, which was then removed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anasto-484-images-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CANDIDATE_SHA: 3a80f7ca6a05d47db34b239245873a545131b883
+  CANDIDATE_PARENT_SHA: bf743dd34b293206be3ec2ee029cde44436d70c8
+  TAG_484_SHA: e2d50bb733e193607c44be84ad80ce2430ba1d01
+  TRINO_VERSION: "484"
+  ANASTO_VERSION: "484-0.1.0"
+  DOCKER_BUILDKIT: "1"
+
+jobs:
+  image-smoke:
+    name: ${{ matrix.platform }} on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            platform: linux/amd64
+            host_arch: x86_64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            host_arch: aarch64
+
+    steps:
+      - name: Check out candidate at exact SHA
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: 3a80f7ca6a05d47db34b239245873a545131b883
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Create evidence directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/evidence"
+          echo "EVIDENCE=$RUNNER_TEMP/evidence" >> "$GITHUB_ENV"
+
+      - name: Verify candidate SHA, ancestry, and scope
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          actual_sha=$(git rev-parse HEAD)
+          echo "Candidate: ${actual_sha}"
+          echo "Expected:  ${CANDIDATE_SHA}"
+          test "$actual_sha" = "$CANDIDATE_SHA"
+          test "$(git rev-parse HEAD^)" = "$CANDIDATE_PARENT_SHA"
+          test "$(git rev-parse HEAD^^)" = "$TAG_484_SHA"
+          test "$(git rev-parse '484^{commit}')" = "$TAG_484_SHA"
+          test "$(git rev-list --count HEAD ^HEAD^^)" = "2"
+          test -z "$(git status --porcelain)"
+
+          # The packaging commit must only add the Anasto release wrapper.
+          mapfile -t packaging_files < <(git diff --name-only HEAD^ HEAD)
+          printf 'packaging files:\n%s\n' "${packaging_files[@]}"
+          test "${#packaging_files[@]}" -gt 0
+          for path in "${packaging_files[@]}"; do
+            if [[ "$path" != anasto/release/* ]]; then
+              echo "Unexpected path in packaging commit: $path" >&2
+              exit 1
+            fi
+          done
+
+          # The branding commit must only touch the Web UI.
+          mapfile -t branding_files < <(git diff --name-only HEAD^^ HEAD^)
+          printf 'branding files: %s\n' "${#branding_files[@]}"
+          for path in "${branding_files[@]}"; do
+            if [[ "$path" != core/trino-web-ui/* ]]; then
+              echo "Unexpected path in branding commit: $path" >&2
+              exit 1
+            fi
+          done
+
+          # Confirm the exact route and test-function signatures in the pinned tree
+          # instead of relying on README examples.
+          grep -Fq '@Path("/ui/static/{path: .*}")' core/trino-main/src/main/java/io/trino/server/ui/WebUiStaticResource.java
+          grep -Fq '@Path("/ui/legacy/{path: .*}")' core/trino-main/src/main/java/io/trino/server/ui/WebUiLegacyStaticResource.java
+          grep -Fq 'function test_container' core/docker/container-test.sh
+          grep -Fq 'function test_trino_starts' core/docker/container-test.sh
+          grep -Fq 'private boolean legacyEnabled;' core/trino-main/src/main/java/io/trino/server/ui/WebUiConfig.java
+          test -f anasto/release/Dockerfile
+          test -f anasto/release/README.md
+          test -x core/docker/build.sh
+
+          {
+            echo "candidate_sha=${actual_sha}"
+            echo "candidate_tree=$(git rev-parse 'HEAD^{tree}')"
+            echo "candidate_parent=${CANDIDATE_PARENT_SHA}"
+            echo "tag_484=${TAG_484_SHA}"
+            echo "branch=${GITHUB_REF_NAME}"
+            echo "event=${GITHUB_EVENT_NAME}"
+          } | tee "$EVIDENCE/checkout.txt"
+
+      - name: Free runner disk space for full reactor and images
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Disk before cleanup:"
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/share/boost
+          if [[ -n "${AGENT_TOOLSDIRECTORY:-}" ]]; then
+            sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          fi
+          sudo docker system prune --all -f
+          echo "Disk after cleanup:"
+          df -h /
+
+      - name: Set up tag-484 CI environment (Docker mirror and Maven wrapper)
+        uses: ./.github/actions/setup
+        with:
+          java-version: ""
+          cache: "false"
+          cleanup-node: "false"
+
+      - name: Install exact Temurin 25.0.4+7
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "${{ matrix.arch }}" in
+            amd64) adoptium_arch=x64 ;;
+            arm64) adoptium_arch=aarch64 ;;
+            *) echo "Unsupported architecture: ${{ matrix.arch }}" >&2; exit 1 ;;
+          esac
+          jdk_url="https://api.adoptium.net/v3/binary/version/jdk-25.0.4%2B7/linux/${adoptium_arch}/jdk/hotspot/normal/eclipse?project=jdk"
+          jdk_dir="$RUNNER_TEMP/temurin-25.0.4+7"
+          curl -fsSL --retry 5 --retry-delay 5 "$jdk_url" -o "$RUNNER_TEMP/temurin-25.0.4+7.tar.gz"
+          mkdir -p "$jdk_dir"
+          tar -xzf "$RUNNER_TEMP/temurin-25.0.4+7.tar.gz" -C "$jdk_dir" --strip-components=1
+          echo "JAVA_HOME=$jdk_dir" >> "$GITHUB_ENV"
+          echo "$jdk_dir/bin" >> "$GITHUB_PATH"
+          "$jdk_dir/bin/java" -version 2>&1 | tee "$EVIDENCE/java-version.txt"
+          grep -q '25\.0\.4+7' "$EVIDENCE/java-version.txt"
+          echo "JAVA_HOME=$jdk_dir" | tee -a "$EVIDENCE/java-version.txt"
+
+      - name: Verify Java, Docker, and runner architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -version 2>&1 | tee -a "$EVIDENCE/java-version.txt"
+          grep -q '25\.0\.4+7' "$EVIDENCE/java-version.txt"
+          case "$JAVA_HOME" in
+            *25.0.4+7*) ;;
+            *) echo "JAVA_HOME is not the exact 25.0.4+7 JDK: $JAVA_HOME" >&2; exit 1 ;;
+          esac
+          echo "JAVA_HOME=${JAVA_HOME}" | tee -a "$EVIDENCE/java-version.txt"
+          docker version | tee "$EVIDENCE/docker-version.txt"
+          docker buildx version | tee -a "$EVIDENCE/docker-version.txt"
+          uname -a | tee "$EVIDENCE/runner.txt"
+          echo "runner_label=${{ matrix.runner }}" >> "$EVIDENCE/runner.txt"
+          echo "expected_platform=${{ matrix.platform }}" >> "$EVIDENCE/runner.txt"
+          test "$(uname -m)" = "${{ matrix.host_arch }}"
+
+      - name: Build full reactor except docs (packaging bootstrap, not gate evidence)
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./mvnw -B -V -T 4 --no-transfer-progress -DskipTests -pl '!docs' install 2>&1 | tee "$EVIDENCE/mvn-bootstrap.log"
+
+      - name: Prove candidate-built artifacts are branded
+        shell: bash
+        run: |
+          set -euo pipefail
+          server_tar="core/trino-server/target/trino-server-${TRINO_VERSION}.tar.gz"
+          cli_jar="client/trino-cli/target/trino-cli-${TRINO_VERSION}-executable.jar"
+          test -s "$server_tar"
+          test -s "$cli_jar"
+
+          sha256sum "$server_tar" "$cli_jar" core/trino-server-core/NOTICE | tee "$EVIDENCE/artifact-hashes.txt"
+
+          if ! tar -tzf "$server_tar" | grep -E 'lib/.*trino-web-ui-.*\.jar$' | tee "$EVIDENCE/web-ui-jars.txt" | grep -q .; then
+            echo "No trino-web-ui jar found in server tar lib directory" >&2
+            tar -tzf "$server_tar" | grep -E 'web-ui|webapp' >&2 || true
+            exit 1
+          fi
+
+          web_ui_jar=$(head -n 1 "$EVIDENCE/web-ui-jars.txt")
+          test -n "$web_ui_jar"
+          tar -xzf "$server_tar" -O "$web_ui_jar" > "$EVIDENCE/trino-web-ui.jar"
+
+          unzip -p "$EVIDENCE/trino-web-ui.jar" webapp/dist/index.html | tee "$EVIDENCE/built-webapp-index.html"
+          grep -Fq '<title>Anasto</title>' "$EVIDENCE/built-webapp-index.html"
+
+          unzip -p "$EVIDENCE/trino-web-ui.jar" webapp-legacy/index.html | tee "$EVIDENCE/built-legacy-index.html"
+          grep -Fq '<title>Cluster Overview - Anasto</title>' "$EVIDENCE/built-legacy-index.html"
+
+          unzip -p "$EVIDENCE/trino-web-ui.jar" webapp-legacy/query.html | tee "$EVIDENCE/built-legacy-query.html"
+          grep -Fq '<title>Query Overview - Anasto</title>' "$EVIDENCE/built-legacy-query.html"
+
+      - name: Build base image from candidate-built artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          core/docker/build.sh -a "${{ matrix.arch }}" -t anasto/trino -x 2>&1 | tee "$EVIDENCE/base-build.log"
+
+          base_image="anasto/trino:${TRINO_VERSION}-${{ matrix.arch }}"
+          test -n "$(docker image inspect --format '{{.Id}}' "$base_image")"
+
+          {
+            echo "base_image=${base_image}"
+            echo "base_image_id=$(docker image inspect --format '{{.Id}}' "$base_image")"
+            echo "base_platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$base_image")"
+          } | tee "$EVIDENCE/base-image.txt"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$base_image")" = "${{ matrix.platform }}"
+
+      - name: Wrap base image with Anasto release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          base_image="anasto/trino:${TRINO_VERSION}-${{ matrix.arch }}"
+          final_image="anasto/trino:${ANASTO_VERSION}-${{ matrix.arch }}"
+
+          docker build \
+            --platform "${{ matrix.platform }}" \
+            --build-arg BASE_IMAGE="$base_image" \
+            --build-arg ANASTO_REVISION="$CANDIDATE_SHA" \
+            --build-arg BASE_DIGEST=unknown \
+            -f anasto/release/Dockerfile \
+            -t "$final_image" \
+            anasto/release 2>&1 | tee "$EVIDENCE/wrapper-build.log"
+
+          {
+            echo "base_image=${base_image}"
+            echo "base_image_id=$(docker image inspect --format '{{.Id}}' "$base_image")"
+            echo "final_image=${final_image}"
+            echo "final_image_id=$(docker image inspect --format '{{.Id}}' "$final_image")"
+            echo "final_platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$final_image")"
+          } | tee "$EVIDENCE/final-image.txt"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$final_image")" = "${{ matrix.platform }}"
+
+          docker image inspect "$final_image" > "$EVIDENCE/final-image-inspect.json"
+          docker image inspect --format '{{json .Config.Labels}}' "$final_image" > "$EVIDENCE/final-labels.json"
+
+      - name: Verify OCI labels and architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          labels="$EVIDENCE/final-labels.json"
+
+          jq -e '.["org.opencontainers.image.title"] == "Anasto"' "$labels" >/dev/null
+          jq -e '.["org.opencontainers.image.description"] == "Anasto full server for coordinator and worker roles, upstream-compatible with Trino 484"' "$labels" >/dev/null
+          jq -e '.["org.opencontainers.image.version"] == "484-0.1.0"' "$labels" >/dev/null
+          jq -e '.["org.opencontainers.image.source"] == "https://github.com/anasto-io/anasto"' "$labels" >/dev/null
+          jq -e --arg rev "$CANDIDATE_SHA" '.["org.opencontainers.image.revision"] == $rev' "$labels" >/dev/null
+          jq -e '.["org.opencontainers.image.licenses"] == "Apache-2.0"' "$labels" >/dev/null
+          jq -e --arg base "anasto/trino:${TRINO_VERSION}-${{ matrix.arch }}" '.["org.opencontainers.image.base.name"] == $base' "$labels" >/dev/null
+          jq -e '.["org.opencontainers.image.base.digest"] == "unknown"' "$labels" >/dev/null
+          jq -e --arg p "${{ matrix.platform }}" '.["io.anasto.platform"] == $p' "$labels" >/dev/null
+          jq -e '.["io.anasto.variant"] == "full-server"' "$labels" >/dev/null
+          jq -e '.["io.anasto.roles"] == "coordinator,worker"' "$labels" >/dev/null
+          jq -e '.["io.anasto.trino.version"] == "484"' "$labels" >/dev/null
+          jq -e --arg c "$TAG_484_SHA" '.["io.anasto.trino.commit"] == $c' "$labels" >/dev/null
+
+          echo "OCI labels and final platform verified: ${{ matrix.platform }}" | tee "$EVIDENCE/labels-check.txt"
+
+      - name: Run inherited container smoke test on final image
+        shell: bash
+        run: |
+          set -euo pipefail
+          source core/docker/container-test.sh
+          test_container "anasto/trino:${ANASTO_VERSION}-${{ matrix.arch }}" "${{ matrix.platform }}" 2>&1 | tee "$EVIDENCE/container-test.log"
+
+      - name: Verify branded current and legacy UI and inspect NOTICE
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="anasto/trino:${ANASTO_VERSION}-${{ matrix.arch }}"
+          platform="${{ matrix.platform }}"
+          current_name="anasto-484-current-${GITHUB_RUN_ID}-${{ matrix.arch }}"
+          legacy_name="anasto-484-legacy-${GITHUB_RUN_ID}-${{ matrix.arch }}"
+
+          cleanup() {
+            docker rm -f "$current_name" "$legacy_name" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          wait_for_http() {
+            local url=$1
+            local deadline=$((SECONDS + 300))
+            until curl -fsSL --max-time 5 "$url" >/dev/null 2>&1; do
+              if (( SECONDS >= deadline )); then
+                echo "Timed out waiting for ${url}" >&2
+                return 1
+              fi
+              sleep 2
+            done
+          }
+
+          # /v1/info answers 200 while the server is still initializing and
+          # rejects SQL with "Trino server is still initializing". Retry the
+          # CLI query until the server accepts work.
+          wait_for_query() {
+            local name=$1
+            local deadline=$((SECONDS + 300))
+            while true; do
+              if docker exec "$name" trino --execute "SELECT 1" >"$2" 2>&1 && grep -Fq '1' "$2"; then
+                cat "$2"
+                return 0
+              fi
+              if (( SECONDS >= deadline )); then
+                echo "Timed out waiting for ${name} to accept queries" >&2
+                cat "$2" >&2
+                return 1
+              fi
+              sleep 5
+            done
+          }
+
+          # Current preview UI with the default container configuration.
+          docker run -d --name "$current_name" --platform "$platform" \
+            -p 127.0.0.1:18080:8080 "$image" >/dev/null
+          wait_for_http "http://127.0.0.1:18080/v1/info" || { docker logs "$current_name"; exit 1; }
+
+          curl -fsSL --max-time 20 "http://127.0.0.1:18080/ui/" -o "$EVIDENCE/ui-current.html"
+          grep -Fq '<title>Anasto</title>' "$EVIDENCE/ui-current.html"
+
+          asset=$(grep -oE '/ui/assets/[^" ]+\.js' "$EVIDENCE/ui-current.html" | head -n 1)
+          test -n "$asset"
+          curl -fsSL --max-time 30 "http://127.0.0.1:18080${asset}" -o "$EVIDENCE/ui-current-asset.js"
+          test -s "$EVIDENCE/ui-current-asset.js"
+
+          curl -fsSL --max-time 20 "http://127.0.0.1:18080/ui/static/trino.ico" -o "$EVIDENCE/ui-current-favicon.ico"
+          cmp "$EVIDENCE/ui-current-favicon.ico" core/trino-web-ui/src/main/resources/webapp/public/static/trino.ico
+
+          wait_for_query "$current_name" "$EVIDENCE/query-current.txt"
+          grep -Fq '1' "$EVIDENCE/query-current.txt"
+
+          # The pinned WebUiConfig defaults legacyEnabled to false. Also, the
+          # legacy UI is behind the legacy login form in 484, so with the
+          # default config the request redirects to the login page rather than
+          # returning the README's 200 expectation. Record the observed status
+          # and redirect target here.
+          default_legacy_headers="$EVIDENCE/default-legacy-headers.txt"
+          default_legacy_status=$(curl -sS --max-time 20 -D "$default_legacy_headers" -o /dev/null -w '%{http_code}' "http://127.0.0.1:18080/ui/legacy/query.html")
+          {
+            echo "default_legacy_query_status=${default_legacy_status}"
+            grep -i '^location:' "$default_legacy_headers" || true
+          } | tee "$EVIDENCE/default-legacy-status.txt"
+
+          docker rm -f "$current_name" >/dev/null
+
+          # Legacy UI with the pinned config option explicitly enabled. The 484
+          # legacy UI requires web authentication, and the default insecure
+          # form login redirects every legacy page to login.html, so use the
+          # supported fixed-user authenticator to reach the actual branded
+          # legacy pages and assets.
+          mkdir -p "$EVIDENCE/legacy-etc"
+          cp -R core/docker/default/etc/. "$EVIDENCE/legacy-etc/"
+          {
+            printf '\nweb-ui.legacy.enabled=true\n'
+            printf 'web-ui.authentication.type=fixed\n'
+            printf 'web-ui.user=anasto-ci\n'
+          } >> "$EVIDENCE/legacy-etc/config.properties"
+
+          docker run -d --name "$legacy_name" --platform "$platform" \
+            -p 127.0.0.1:18081:8080 \
+            -v "$EVIDENCE/legacy-etc:/etc/trino:ro" "$image" >/dev/null
+          wait_for_http "http://127.0.0.1:18081/v1/info" || { docker logs "$legacy_name"; exit 1; }
+
+          curl -fsSL --max-time 20 "http://127.0.0.1:18081/ui/legacy/" -o "$EVIDENCE/ui-legacy.html"
+          grep -Fq '<title>Cluster Overview - Anasto</title>' "$EVIDENCE/ui-legacy.html"
+
+          curl -fsSL --max-time 20 "http://127.0.0.1:18081/ui/legacy/query.html" -o "$EVIDENCE/ui-legacy-query.html"
+          grep -Fq '<title>Query Overview - Anasto</title>' "$EVIDENCE/ui-legacy-query.html"
+
+          curl -fsSL --max-time 20 "http://127.0.0.1:18081/ui/legacy/assets/logo.png" -o "$EVIDENCE/ui-legacy-logo.png"
+          cmp "$EVIDENCE/ui-legacy-logo.png" core/trino-web-ui/src/main/resources/webapp-legacy/assets/logo.png
+
+          wait_for_query "$legacy_name" "$EVIDENCE/query-legacy.txt"
+          grep -Fq '1' "$EVIDENCE/query-legacy.txt"
+
+          echo "legacy_ui_enabled=200" | tee -a "$EVIDENCE/default-legacy-status.txt"
+
+          # The wrapper is metadata-only; NOTICE must be the candidate tree's file.
+          docker run --rm --platform "$platform" "$image" cat /usr/lib/trino/NOTICE > "$EVIDENCE/image-NOTICE"
+          cmp "$EVIDENCE/image-NOTICE" core/trino-server-core/NOTICE
+          sha256sum "$EVIDENCE/image-NOTICE" core/trino-server-core/NOTICE | tee "$EVIDENCE/notice-hashes.txt"
+
+      - name: Write job summary
+        if: always()
+        shell: bash
+        run: |
+          summary="$GITHUB_STEP_SUMMARY"
+          {
+            echo "## Anasto 484 image smoke: ${{ matrix.platform }}"
+            echo
+            echo "- Runner: \`${{ matrix.runner }}\` (\`$(uname -m 2>/dev/null || true)\`)"
+            echo "- Candidate: \`$CANDIDATE_SHA\`"
+            echo "- Parent: \`$CANDIDATE_PARENT_SHA\`"
+            echo "- Tag 484 base: \`$TAG_484_SHA\`"
+            echo "- Images are runner-local only; nothing was pushed or published."
+            echo "- Maven \`-DskipTests\` was packaging bootstrap, not test evidence."
+            echo
+            if [[ -d "$EVIDENCE" ]]; then
+              for file in checkout.txt artifact-hashes.txt base-image.txt final-image.txt labels-check.txt default-legacy-status.txt notice-hashes.txt runner.txt; do
+                if [[ -s "$EVIDENCE/$file" ]]; then
+                  echo "### ${file}"
+                  echo '```'
+                  cat "$EVIDENCE/$file"
+                  echo '```'
+                  echo
+                fi
+              done
+              if [[ -s "$EVIDENCE/container-test.log" ]]; then
+                echo "### container-test.log (tail)"
+                echo '```'
+                tail -n 40 "$EVIDENCE/container-test.log"
+                echo '```'
+                echo
+              fi
+            fi
+            echo "### README discrepancy"
+            echo
+            echo "The pinned \`WebUiConfig\` defaults \`legacyEnabled\` to false, and the 484"
+            echo "legacy UI is also behind the legacy login form. With the default container"
+            echo "config, \`/ui/legacy/query.html\` therefore redirects to the login page"
+            echo "(observed in \`default-legacy-status.txt\`) instead of returning the README's"
+            echo "200 expectation. The branded legacy pages were exercised with"
+            echo "\`web-ui.legacy.enabled=true\` plus the supported fixed-user Web UI"
+            echo "authenticator."
+          } >> "$summary"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: anasto-484-images-${{ matrix.arch }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: warn
+          retention-days: 14
