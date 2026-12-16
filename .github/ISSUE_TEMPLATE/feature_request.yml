@@ -1,12 +1,12 @@
 ---
 name: Feature request
-description: New features with Trino
+description: Suggest an improvement to Anasto
 type: Feature
 body:
   - type: markdown
     attributes:
       value: |
-        * Verify that the issue is not already reported, looking at the [currently open issues](https://github.com/trinodb/trino/issues), use the `Filter` field to narrow down your search.
+        * Check [existing Anasto issues](https://github.com/anasto-io/anasto/issues) before opening a new request.
         * Do **NOT** share any sensitive information like passwords, security tokens, private URLs etc.
 
   - type: textarea

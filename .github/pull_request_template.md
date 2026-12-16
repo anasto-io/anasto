@@ -1,7 +1,5 @@
-<!-- Thank you for submitting a pull request! Find more information 
-at https://trino.io/development/process.html, 
-at https://github.com/trinodb/trino/blob/master/.github/DEVELOPMENT.md 
-and contact us on #core-dev in Slack. -->
+<!-- Thank you for contributing to Anasto! See .github/CONTRIBUTING.md and
+.github/DEVELOPMENT.md for project guidance. -->
 <!-- Provide an overview for maintainers and reviewers. -->
 ## Description
 
@@ -12,15 +10,16 @@ and contact us on #core-dev in Slack. -->
 
 
 
-<!-- Mark the appropriate option with an (x). Propose a release note if you can.
-More info at https://trino.io/development/process#release-note -->
+<!-- Mark the appropriate option with an (x). For user-visible changes, propose
+ a release note in anasto/CHANGELOG.md. -->
 ## Release notes
 
 ( ) This is not user-visible or is docs only, and no release notes are required.
-( ) Release notes are required. Please propose a release note for me.
-( ) Release notes are required, with the following suggested text:
+( ) Release notes are required; please propose a release note.
+( ) Release notes are required, with the following suggested text (for
+anasto/CHANGELOG.md):
 
 ```markdown
-## Section
-* Fix some things. ({issue}`issuenumber`)
+## Anasto changes
+* Describe the user-visible change.
 ```
