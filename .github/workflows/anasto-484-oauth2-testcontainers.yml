@@ -1,0 +1,212 @@
+name: anasto-484-oauth2-testcontainers
+
+# Narrow hosted-CI slice for the Anasto 484 branding candidate.
+#
+# Scope:
+# - Checks out the exact branding candidate commit (bf743dd34b2) and verifies
+#   it is the single Web UI branding commit on top of tag 484.
+# - Bootstraps the prerequisite test jars with -DskipTests, then runs the
+#   three Testcontainers-backed OAuth2 test classes that could not run on the
+#   local machine because Docker was unavailable.
+# - Uploads Surefire reports and publishes pass/fail/error/skip counts.
+#
+# This is not the inherited Trino test gate. It does not publish images, tag,
+# use secrets, or request write permissions.
+#
+# This is intentionally manual-only: dispatch it from main after merge. The
+# first hosted run used a temporary push trigger scoped to the one-off
+# ci/484-oauth2-testcontainers branch; that trigger has been removed so no
+# persistent push automation remains.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anasto-484-oauth2-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+
+env:
+  # Branding candidate: tag 484 (e2d50bb733e...) plus one Web UI branding commit.
+  CANDIDATE_SHA: bf743dd34b293206be3ec2ee029cde44436d70c8
+  CANDIDATE_BASE_SHA: e2d50bb733e193607c44be84ad80ce2430ba1d01
+  CONTINUOUS_INTEGRATION: true
+  MAVEN: ./mvnw
+  MAVEN_OPTS: "-Xmx512M -XX:+ExitOnOutOfMemoryError"
+  MAVEN_INSTALL_OPTS: "-Xmx3G -XX:+ExitOnOutOfMemoryError"
+  MAVEN_ARGS: "--global-settings ${{ github.workspace }}/.mvn/settings-ci.xml"
+  TESTCONTAINERS_PULL_PAUSE_TIMEOUT: 600
+
+jobs:
+  oauth2-testcontainers:
+    name: OAuth2 Testcontainers on 484 branding candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out branding candidate by exact SHA
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ env.CANDIDATE_SHA }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Verify candidate commit, ancestry, and scope
+        env:
+          EXPECTED_SHA: ${{ env.CANDIDATE_SHA }}
+          EXPECTED_BASE_SHA: ${{ env.CANDIDATE_BASE_SHA }}
+        run: |
+          actual_sha="$(git rev-parse HEAD)"
+          base_sha="$(git rev-parse HEAD^)"
+
+          test "${actual_sha}" = "${EXPECTED_SHA}" || {
+            echo >&2 "Expected candidate ${EXPECTED_SHA}, got ${actual_sha}"
+            exit 1
+          }
+          test "${base_sha}" = "${EXPECTED_BASE_SHA}" || {
+            echo >&2 "Expected tag 484 base ${EXPECTED_BASE_SHA}, got ${base_sha}"
+            exit 1
+          }
+
+          # The candidate must be exactly one commit, and that commit must be
+          # limited to the Web UI. It must not modify the OAuth2 tests.
+          test "$(git rev-list --count "${EXPECTED_BASE_SHA}"..HEAD)" = "1"
+          if git diff --name-only "${EXPECTED_BASE_SHA}" HEAD | grep -v '^core/trino-web-ui/'; then
+            echo >&2 "Candidate changes files outside core/trino-web-ui/"
+            exit 1
+          fi
+          git diff --quiet "${EXPECTED_BASE_SHA}" HEAD -- \
+            core/trino-main/src/test/java/io/trino/server/security/oauth2
+
+          for test_class in \
+            TestOAuth2WebUiAuthenticationFilterWithJwt \
+            TestOAuth2WebUiAuthenticationFilterWithOpaque \
+            TestOAuth2WebUiAuthenticationFilterWithRefreshTokens
+          do
+            test -f "core/trino-main/src/test/java/io/trino/server/security/oauth2/${test_class}.java"
+          done
+
+          echo "Candidate: ${actual_sha} ($(git show -s --format='%s' HEAD))"
+          echo "Base:      ${base_sha} (tag 484)"
+
+      - name: Set up tag-484 CI environment
+        uses: ./.github/actions/setup
+        timeout-minutes: 15
+        with:
+          java-version: '25.0.4'
+          cache: restore
+          cleanup-node: true
+
+      - name: Verify Java and Docker
+        run: |
+          java -version
+          docker version
+          docker info
+
+      - name: Bootstrap prerequisite test jars (skip tests)
+        env:
+          MAVEN_OPTS: ${{ env.MAVEN_INSTALL_OPTS }}
+        run: |
+          # Sequential build avoids a fresh-reactor race where trino-main can
+          # resolve a sibling test-jar before the parallel reactor installs it.
+          "${MAVEN}" -B -V -T 1 -DskipTests \
+            -Dmaven.source.skip=true -Dair.check.skip-all \
+            -pl :trino-main -am install
+
+      - name: Run the three OAuth2 Testcontainers classes
+        id: tests
+        env:
+          MAVEN_OPTS: ${{ env.MAVEN_INSTALL_OPTS }}
+        run: |
+          "${MAVEN}" -B -pl :trino-main \
+            -Dmaven.source.skip=true -Dair.check.skip-all \
+            -Dtest='TestOAuth2WebUiAuthenticationFilterWithJwt,TestOAuth2WebUiAuthenticationFilterWithOpaque,TestOAuth2WebUiAuthenticationFilterWithRefreshTokens' \
+            -Dsurefire.failIfNoSpecifiedTests=false \
+            test
+
+      - name: Publish Surefire report summary
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+
+          report_paths = sorted(glob.glob("core/trino-main/target/surefire-reports/TEST-*.xml"))
+          summary = ["### Anasto 484 OAuth2 Testcontainers", ""]
+          totals = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0}
+          failed_cases = []
+
+          if report_paths:
+              summary.extend([
+                  "| Test class | Tests | Failures | Errors | Skipped | Time (s) |",
+                  "| --- | ---: | ---: | ---: | ---: | ---: |",
+              ])
+
+          for report_path in report_paths:
+              root = ET.parse(report_path).getroot()
+              values = {key: int(root.attrib.get(key, 0)) for key in totals}
+              for key in totals:
+                  totals[key] += values[key]
+              class_name = root.attrib.get("name", os.path.basename(report_path))
+              summary.append(
+                  "| `{}` | {} | {} | {} | {} | {} |".format(
+                      class_name,
+                      values["tests"],
+                      values["failures"],
+                      values["errors"],
+                      values["skipped"],
+                      root.attrib.get("time", "0"),
+                  )
+              )
+              for case in root.findall("testcase"):
+                  if case.find("failure") is not None or case.find("error") is not None:
+                      failed_cases.append("{}.{}".format(class_name, case.attrib.get("name", "?")))
+
+          if failed_cases:
+              summary.extend(["", "Failed or errored tests:", ""])
+              summary.extend("- `{}`".format(case) for case in failed_cases)
+
+          if not report_paths:
+              summary.append("No Surefire XML reports were produced.")
+          summary.extend([
+              "",
+              "Totals: {tests} tests, {failures} failures, {errors} errors, {skipped} skipped".format(**totals),
+          ])
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary_file:
+              summary_file.write("\n".join(summary) + "\n")
+
+          if not report_paths or totals["tests"] == 0:
+              print("::error::No OAuth2 Testcontainers test results were produced")
+              sys.exit(1)
+          if totals["failures"] or totals["errors"]:
+              print("::error::{} failed and {} errored".format(totals["failures"], totals["errors"]))
+              sys.exit(1)
+          if totals["skipped"] == totals["tests"]:
+              print("::error::All OAuth2 Testcontainers tests were skipped")
+              sys.exit(1)
+          if totals["skipped"]:
+              print("::warning::{} OAuth2 Testcontainers test(s) were skipped".format(totals["skipped"]))
+          PY
+
+      - name: Upload Surefire reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: anasto-484-oauth2-surefire-${{ github.run_id }}
+          path: |
+            core/trino-main/target/surefire-reports/*.xml
+            core/trino-main/target/surefire-reports/*.txt
+          if-no-files-found: warn
+          retention-days: 7
